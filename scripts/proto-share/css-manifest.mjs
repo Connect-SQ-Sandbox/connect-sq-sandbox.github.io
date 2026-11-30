@@ -11,6 +11,7 @@ export const SHARED_CSS = ['styles/globals.css', 'styles/connectShell.css', 'sty
 export const SCREEN_CSS = {
   'desk-unified': ['styles/deskUnified.css'],
   'connect-unified': ['styles/connectUnified.css'],
+  'neighbor-doctor': ['styles/neighborDoctor.css'],
   'treatment-create': ['styles/connectRegister.css', 'styles/connectAdminNonpayAug.css', 'styles/tiCategoryC.css', 'styles/treatmentCreateSept.css'],
   'kakao-spec-test': ['styles/kakaoSpecTest.css'],
   'kakao-realcode-test': ['styles/kakaoRealcodeTest.css'],

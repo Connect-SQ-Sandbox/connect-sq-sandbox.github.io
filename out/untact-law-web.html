@@ -983,6 +983,13 @@ button.tk-chip.is-on { background: #e8590c; color: #fff; }
 .ula-common { display: flex; flex-direction: column; gap: 10px; }
 .ula-common-sw { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--gray-70); }
 
+/* 줄바꿈: 한글 단어 중간에서 끊지 않는다(긴 영문, 숫자만 넘칠 때 끊음) */
+.ula-root,
+.ula-root * {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
 </style>
 <div id="root"></div>
 <script>

@@ -26,7 +26,7 @@ const baseStepLabels: Record<Step, string> = {
 const review: Record<Step, { title: string; description: string }> = {
   search: { title: '환자 확인 전 병원 탐색', description: '지역과 진료과를 바탕으로 병원을 찾는 단계입니다. 기존 회원 대조나 병원 차트 조회 전입니다.' },
   schedule: { title: '예약 후보 일시 확인', description: '병원을 선택한 뒤 가능한 일시를 안내합니다. 일정 선택 뒤 환자별 예약 조건을 확인합니다.' },
-  consent: { title: '양사 제공 동의 검토', description: '신청과 결과 반환의 정보 제공 주체, 개별 병원 동의 시점과 반환되는 민감정보의 범위를 검토하는 단계입니다.' },
+  consent: { title: '에이닷 예약 서비스 동의', description: 'SKT가 전달한 동의서 3종의 제목과 주요 항목을 확인할 수 있습니다.' },
   booking: { title: '굿닥에서 남은 입력과 동의 처리', description: '주민등록번호 보완과 미응답 병원 약관을 각각 확인합니다. 굿닥 마케팅 선택 항목은 기존 웹뷰에서만 표시하는 안입니다.' },
   result: { title: '신청 접수와 예약 확정', description: '굿닥이 결과를 전달하면 에이닷이 해당 예약의 상태를 안내하는 예시입니다. 접수 상태에서는 병원 확인이 남아 있습니다.' },
 };
@@ -196,11 +196,21 @@ function Preview() {
                 <Bubble user>그 시간으로 예약할게.</Bubble>
                 <Bubble>예약을 진행하기 전에 개인정보가 어떻게 오가는지 확인해 주세요.</Bubble>
                 <article className="ar-chat-card ar-partner-consents">
-                  <h3>예약 서비스 동의 예시</h3>
-                  <ConsentRow label="예약 정보 제공 · 에이닷 → 굿닥">예약자 연락처와 예약에 필요한 조건을 굿닥에 보내는 경우입니다.</ConsentRow>
-                  <ConsentRow label="예약 결과 제공 · 굿닥 → 에이닷">접수·확정·취소 등 해당 예약의 상태를 에이닷에서 확인하기 위한 예시입니다. 제공 명의와 범위는 검토 중입니다.</ConsentRow>
-                  <ConsentRow label="민감정보 제공 · 별도 동의">증상 등 건강정보가 실제 전달되는 경우의 예시입니다. 결과에 건강정보가 포함되는 경우도 검토 대상입니다.</ConsentRow>
-                  <ConsentRow label="[선택] CI 회원 대조">기존 굿닥 회원과의 대조에 쓰는 별도 선택 동의 검토안입니다. 이 시안에서는 CI를 입력하거나 전달하지 않습니다.</ConsentRow>
+                  <h3>예약 서비스 동의</h3>
+                  <p>SKT 제공 동의 문안 발췌</p>
+                  <ConsentRow label="SK텔레콤㈜ - 병의원 예약 서비스 이용을 위한 개인정보 제3자 제공 동의">
+                    <p>- 이용자 정보: 이름, 휴대전화번호, 생년월일, 성별, 연계정보(CI), 서비스 이용자 식별값</p>
+                    <p>- 위치 정보: 병원 검색 시 현재 위치(이용자가 위치 사용에 동의한 경우)</p>
+                    <p>- 예약 정보: 예약 희망 병원, 진료과목, 진료실(담당 의사), 예약 희망 일시, 예약번호, 취소 사유(취소 시)</p>
+                    <p>※ 본 동의는 개인정보 제3자 제공에 대한 동의로서 동의를 거부하실 수 있으며, 거부할 경우 서비스 이용 시 병의원 예약을 이용하실 수 없습니다.</p>
+                  </ConsentRow>
+                  <ConsentRow label="㈜굿닥 - 병의원 예약 서비스 이용을 위한 개인정보 제3자 제공 동의">
+                    <p>- 연동 정보: 굿닥 회원 연동 식별값</p>
+                    <p>- 예약 정보: 예약번호, 예약 상태(예약요청·예약완료·취소·진료완료 등) 및 변경 일시, 예약 병원명, 진료과목, 담당 의사, 내원목적, 예약 일시, 주소, 전화번호, 취소메모(취소시)</p>
+                  </ConsentRow>
+                  <ConsentRow label="SK텔레콤㈜ - 병의원 예약 서비스 이용을 위한 민감정보 제3자 제공 동의">
+                    <p>이용자가 입력한 신체 증상 및 진료 요청 사항(병명, 증상, 건강, 성생활 등에 관한 정보, 유전정보 등)</p>
+                  </ConsentRow>
                   <button className="ar-primary" onClick={() => goTo('booking')}>예시 화면 계속 보기</button>
                 </article>
               </>}

@@ -2100,7 +2100,7 @@ a {
   mask-size: contain;
 }
 
-/* ───────── D30 화상진료실 — 피그마 TELECARE DEV 220:72455 (현행 재현, 본인 확인 영역만 신규) ───────── */
+/* ───────── D30 화상진료실 — 피그마 화상진료실 프레임 (현행 재현, 본인 확인 영역만 신규) ───────── */
 .uld-vr-backdrop {
   position: fixed;
   inset: 0;
@@ -4903,6 +4903,16 @@ a {
 .uld-root.is-v3 .uld-inforow-t b { font-size: 14px; font-weight: 700; line-height: 20px; color: #1b1f27; }
 .uld-root.is-v3 .uld-inforow-t p { margin: 0; font-size: 14px; line-height: 21px; color: #5d6474; }
 .uld-root.is-v3 .uld-feeinfo-h { margin-bottom: 12px; }
+
+/* ---------- untact-law-doctor-v4 전용(.uld-root.is-v4) ---------- */
+/* 서류 칸 3열(초진 + 예외: 본인 확인, 거주지 받지 않음, 예외 대상) */
+.uld-root.is-v4 .uld-dz .uld-docs-grid.is-three { grid-template-columns: 1fr 1fr 1fr; }
+.uld-root.is-v4 .uld-docs-grid.is-three .uld-docs-col + .uld-docs-col:not(:last-child) { padding-right: 24px; }
+/* 재진 응답 줄: 체크된 문장 한 줄 */
+.uld-root.is-v4 .uld-v4-revisit { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; background: #f7f8fa; font-size: 14px; font-weight: 500; line-height: 20px; color: #31353f; }
+.uld-root.is-v4 .uld-v4-revisit svg { flex: none; color: var(--blue-60, #0073fa); }
+/* 재진 + 예외 처방 가이드 참고 한 줄 */
+.uld-root.is-v4 .uld-v4-ref { display: block; margin-top: 6px; font-size: 13px; line-height: 18px; color: #808799; }
 
 </style>
 <div id="root"></div>

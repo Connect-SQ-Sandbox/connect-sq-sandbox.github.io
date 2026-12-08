@@ -6,7 +6,18 @@ import Sidebar, {pages} from './Sidebar';
 const key='platform-uber-demo-scope-v1';
 const previousKey=['goo','doc'].join('')+'-uber-demo-scope-v1';
 const fresh=()=>({now:initialTime,states:{}});
-function restore(){try{const v=JSON.parse(localStorage.getItem(key) ?? localStorage.getItem(previousKey));if(v&&v.states&&Number.isFinite(v.now))return v;}catch{}return fresh();}
+function restore(){
+ try {
+  const saved=JSON.parse(localStorage.getItem(key) ?? localStorage.getItem(previousKey));
+  if(!saved?.states || !Number.isFinite(saved.now)) return fresh();
+  for(const state of Object.values(saved.states)) {
+   for(const event of state.events || []) {
+    event.text=event.text.replace(/전송 중지·[^·\s]+ 사본 파기$/, '전송 중지·플랫폼 사본 파기');
+   }
+  }
+  return saved;
+ } catch {return fresh();}
+}
 const groupText=inds=>inds.map(i=>{const f=FIXTURES[i-1];return f.name+'\t'+f.phone.replace(/(\d{3})(\d{4})(\d{4})/,'$1-$2-$3');}).join('\n');
 function matches(people){
  const seen=new Set();return people.map(({name,phone},i)=>{

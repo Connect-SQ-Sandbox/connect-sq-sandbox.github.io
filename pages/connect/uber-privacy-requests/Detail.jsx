@@ -1,11 +1,9 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useState} from 'react';
+import {DevelopmentNotes} from './DevelopmentNotes';
+import {Modal} from './Modal';
 import {byId,TYPES,FLOWS,VISITS,careIssues,identityIssue,hasAccount,hasPatient,label,tone,actions,ready,dateText,mask} from './model';
 
 export function Badge({children,color}){return <span className={'badge '+(color||tone(String(children)))}>{children}</span>;}
-export function Modal({title,sub,onClose,children,footer,wide=false}){
- const ref=useRef(null);useEffect(()=>{const el=ref.current;el.showModal();return ()=>el.close();},[]);
- return <dialog className={wide?'wide':''} ref={ref} onCancel={e=>{e.preventDefault();onClose();}} aria-label={title}><header className="dialogHead"><div>{sub&&<small>{sub}</small>}<h2>{title}</h2></div><button className="close" title="닫기" aria-label="닫기" onClick={onClose}>×</button></header><div className="dialogBody">{children}</div>{footer&&<footer>{footer}</footer>}</dialog>;
-}
 function TabletCheck({s,act}){
  const f=byId[s.id], clinic=f.gen==='4.1'?'가상나무의원':'가상바다의원';
  const expect={name:f.name,birth:f.minor?'190723':'920315',gender:f.minor?'4':'2',clinic,time:'09:30'};
@@ -34,8 +32,7 @@ function Customer({s,act}){
 function Care({s,act,customer,setCustomer}){
  const f=byId[s.id], issues=careIssues(s), formal=s.flow==='linked';
  if(!issues.length)return null;
- return <section className="section"><h3>진행 중인 업무</h3><div className="chips">{issues.map(x=><Badge key={x}>{x}</Badge>)}</div>
- {f.owner==='child'&&<p>자녀 환자 ID와 해당 진료의 청구·결제 연결은 수납과 후속 업무가 끝날 때까지 유지합니다.</p>}
+ return <section className="section"><div className="annotated-heading"><h3>진행 중인 업무</h3><DevelopmentNotes numbers={[4]} request={s}/></div><div className="chips">{issues.map(x=><Badge key={x}>{x}</Badge>)}</div>
  {!s.wait?<div className="actionline"><p>{formal?'대기 요청을 등록하면 고객 선택과 기관 회신을 이어갈 수 있습니다.':'이번 수동 처리에서 보류하고 사유를 남깁니다.'}</p><button onClick={()=>act('startWait')}>{formal?'대기 요청 등록':'보류 등록'}</button></div>:<>
  {formal&&['active','unpriced','unpaid'].includes(s.tele)&&hasAccount(s)&&<div className="actionline"><p>진료·결제와 무관한 승인 항목을 먼저 정리할 수 있습니다.</p><button disabled={s.pre} onClick={()=>act('pre')}>{s.pre?'선처리 완료':'승인 항목 선처리'}</button></div>}
  {formal&&(['active','unpriced','unpaid'].includes(s.tele)||s.rx==='choice'||s.link)&&<div className="actionline"><div><b>고객 본인 확인 링크</b><p>같은 요청에서 본인이 결제하고 처방을 선택합니다.</p></div><button onClick={()=>{if(!s.link)act('send');setCustomer(true);}}>{s.link?'고객 화면 열기':'모의 링크 발급'}</button></div>}
@@ -54,17 +51,6 @@ function Care({s,act,customer,setCustomer}){
  </div>{formal&&s.tele==='unpaid'&&!s.visit&&!s.rx&&<p>수납 결과는 위 고객 화면에서 결제하면 반영됩니다.</p>}</div></>}
  </section>;
 }
-function HistoryPreview({s}){
- const f=byId[s.id], rows=[];
- if(f.member)rows.push({venue:'모바일 접수·예약',erased:s.effects.includes('mobile')||s.effects.includes('receipt'),word:hasAccount(s)?'탈퇴한 회원':'삭제된 환자 정보'});
- if(hasPatient(s))rows.push({venue:(f.gen||'4.2')+' 태블릿 접수',erased:s.effects.includes('receipt'),word:'삭제된 환자 정보'});
- if(f.rx)rows.push({venue:'약국 업무 이력',erased:s.done,word:hasAccount(s)?'탈퇴한 회원':'삭제된 환자 정보'});
- return <details><summary>병원·약국에서 보이는 이력 체험</summary><p>현재 처리 단계의 가상 조회 화면입니다.</p><div className="scroll"><table className="tiny"><thead><tr><th>이력</th><th>이름</th><th>연락처</th><th>진료실</th></tr></thead><tbody>{rows.map(r=><tr key={r.venue}><td>{r.venue}</td><td>{r.erased?r.word:mask(f.name)}</td><td>{r.erased?'-':'010-****-'+f.phone.slice(-4)}</td><td>{r.venue.includes('약국')?'해당 없음':'제1진료실'}</td></tr>)}</tbody></table></div></details>;
-}
-function Scope({s}){
- const rows=actions(s);
- return <details><summary>항목별 처리 기준</summary><table className="tiny"><thead><tr><th>업무 항목</th><th>처리 내용</th></tr></thead><tbody>{rows.map(([id,title,description])=><tr key={id}><td>{title}</td><td>{description}</td></tr>)}<tr><td>종료 이력</td><td>진료실·상태·시각을 표시하고 대상자 연결을 해제합니다.</td></tr></tbody></table></details>;
-}
 export function Detail({s,act,onClose,review,runBatch}){
  const [customer,setCustomer]=useState(false); const f=byId[s.id], blocked=identityIssue(s),lock=s.locked||s.done||s.failed||!!s.hold;
  return <Modal title={f.title} sub={'요청 상세 · '+s.id} wide onClose={onClose} footer={<><button onClick={onClose}>닫기</button>{ready(s)&&<button className="primary" onClick={review}>이 요청 검토</button>}{s.due&&<button className="primary" onClick={runBatch}>다음 자정 배치 체험</button>}{s.failed&&<button className="primary" onClick={()=>act('retry')}>실패 항목 재시도</button>}{!s.done&&s.flow==='manual'&&(blocked||careIssues(s).length>0||s.failed)&&<button disabled={s.lastNotice===label(s)} onClick={()=>act('holdNotice')}>{s.lastNotice===label(s)?'보류·부분 안내 기록됨':'보류·부분 안내 기록'}</button>}{s.done&&<button disabled={s.notified} onClick={()=>act('notice')}>{s.notified?'수동 안내 기록 완료':'수동 안내 완료 기록'}</button>}</>}>
@@ -75,13 +61,12 @@ export function Detail({s,act,onClose,review,runBatch}){
  {!s.done&&<><TabletCheck s={s} act={act}/><section className="section"><h3>본인·대리권 확인</h3><div className="actionline"><p>{s.proof?(f.minor||f.childOnly?'요청자와 자녀의 대리권 확인됨':'본인 확인됨'):'가상 증빙과 요청 주체 확인이 필요합니다.'}</p>{!s.proof&&<button disabled={!!s.hold||s.match!=='ok'} onClick={()=>act('proof')}>모의 증빙 확인</button>}</div>
  {s.child&&hasPatient(s)&&<label className="checkline"><input type="checkbox" checked={s.includeChild} disabled={lock||s.child!=='verified'||f.childOnly} onChange={e=>act('child',e.target.checked)}/>연결된 자녀 포함 · {s.child==='verified'?'대리권 확인됨':'대리권 확인 필요'}</label>}</section></>}
  {!blocked&&!s.done&&<Care s={s} act={act} customer={customer} setCustomer={setCustomer}/>}
- {s.due&&<div className="alert info">처리 예약 · {dateText(s.due)} KST에 환불·새 진행 건·보전 여부를 다시 확인합니다. 배치 체험은 같은 시각에 도래한 예약에도 적용됩니다.</div>}
- <section className="section"><h3>{s.done?'처리 검증 결과':'처리 대상 미리보기'}</h3>
+ {s.due&&<div className="alert info annotated-heading"><span>처리 예약 · {dateText(s.due)} KST 재확인</span><DevelopmentNotes numbers={[4]} request={s}/></div>}
+ <section className="section"><div className="annotated-heading"><h3>{s.done?'처리 검증 결과':'처리 대상 미리보기'}</h3><DevelopmentNotes numbers={[2,3]} request={s}/></div>
  {!hasAccount(s)&&<p>회원 계정과 다른 환자의 기록은 유지합니다.</p>}
- <div className="ops">{actions(s).map(([id,t,d])=><div key={id}><span>{t}</span><span>{d}</span><small>{s.effects.includes(id)?'검증 완료':s.failed?'재시도 대상':'예정'}</small></div>)}</div>
- {s.done&&<p>병원·약국의 종료 이력에는 진료실·상태·시각을 유지합니다. 승인된 보존분은 운영본과 구분합니다.</p>}
- <HistoryPreview s={s}/><Scope s={s}/></section>
- {hasAccount(s)&&s.flow==='linked'&&<section className="section"><h3>앱·외부 서비스 연결</h3><p>{s.done?'모의 서버 발송 해제 완료':'탈퇴 처리 시 전체 기기의 서버 발송·로그인 연결을 해제합니다.'}</p><p>푸시·분석 서비스 연결 및 기기에 예약된 알림를 정리합니다. 오프라인 기기는 다음 앱 실행에서 반영합니다.</p>{s.done&&<div className="buttons"><button disabled={s.deviceAck} onClick={()=>act('deviceAck')}>{s.deviceAck?'기기 정리 완료':'오프라인 앱 재실행 체험'}</button><button disabled={s.vendorAck} onClick={()=>act('vendorAck')}>{s.vendorAck?'업체 결과 확인 완료':'외부 업체 결과 수신 체험'}</button></div>}</section>}
+ <div className="ops">{actions(s).map(([id,t])=><div key={id}><span>{t}</span><small>{s.effects.includes(id)?'검증 완료':s.failed?'재시도 대상':'예정'}</small></div>)}</div>
+ </section>
+ {hasAccount(s)&&s.flow==='linked'&&<section className="section"><div className="annotated-heading"><h3>앱·외부 서비스 연결</h3><DevelopmentNotes numbers={[5]} request={s}/></div><p>{s.done?'모의 서버 발송 해제 완료':'탈퇴 확정 후 연결 해제 예정'}</p>{s.done&&<div className="buttons"><button disabled={s.deviceAck} onClick={()=>act('deviceAck')}>{s.deviceAck?'기기 정리 완료':'오프라인 앱 재실행 체험'}</button><button disabled={s.vendorAck} onClick={()=>act('vendorAck')}>{s.vendorAck?'업체 결과 확인 완료':'외부 업체 결과 수신 체험'}</button></div>}</section>}
  {s.events.length>0&&<section className="section"><h3>요청 처리 기록</h3><ol className="log">{s.events.map((e,i)=><li key={i}><small>{dateText(e.time)} KST</small>{e.text}</li>)}</ol></section>}
  </Modal>;
 }

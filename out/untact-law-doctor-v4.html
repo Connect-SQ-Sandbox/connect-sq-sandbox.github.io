@@ -5028,6 +5028,32 @@ a {
 .uld-root.is-v4 .uld-refbox .uld-dz-top > .uld-dz-trow:first-child,
 .uld-root.is-v4 .uld-refbox .uld-merge-bar { min-height: 24px; box-sizing: content-box; }
 
+/* v4 툴팁: 비대면 Web Design Library Tooltip(Color=Dark, Placement=Bottom-Start) 기준 */
+.uld-root.is-v4 .uld-tip-box {
+  left: -10px;
+  top: calc(100% + 10px);
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #31353f;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 22px;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(22, 24, 29, 0.1), 0 2px 1px rgba(22, 24, 29, 0.02);
+}
+.uld-root.is-v4 .uld-tip-box::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 12px;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 6px solid #31353f;
+}
+.uld-root.is-v4 .uld-chip.has-tip .uld-tip-box { left: -12px; }
+.uld-root.is-v4 .uld-btn-tipbox { left: auto; right: 0; }
+.uld-root.is-v4 .uld-btn-tipbox::before { left: auto; right: 12px; }
+
 </style>
 <div id="root"></div>
 <script>

@@ -133,7 +133,7 @@ export function transition(previous,action,value,now){
   else if(action==='pay'&&formal&&s.auth&&s.tele==='unpaid'){s.tele='paid';note='고객 화면 · 모의 수납 완료';}
   else if(action==='externalPay'&&!formal&&s.tele==='unpaid'){s.tele='paid';note='기존 채널 수납 완료 회신 확인';}
   else if(['waive','receive'].includes(action)&&formal&&s.auth&&s.rx==='choice'){
-   s.rx=action==='waive'?'waived':'receive';note=action==='waive'?'본인 전자 선택 v1 · 수령 포기, 전송 중지·굿닥 사본 파기':'본인 전자 선택 v1 · 수령 후 처리';
+   s.rx=action==='waive'?'waived':'receive';note=action==='waive'?'본인 전자 선택 v1 · 수령 포기, 전송 중지·플랫폼 사본 파기':'본인 전자 선택 v1 · 수령 후 처리';
   }else if(action==='received'&&s.rx==='receive'){s.rx='closed';note='전달·수령 완료 확인';}
   else if(action==='externalRx'&&!formal&&s.rx==='choice'){s.rx='closed';note='기존 처방 전달·수령 완료 회신 확인';}
   else if(action==='pharmacyDone'&&s.rx==='sent'){s.rx='closed';note='약국 전달·조제·수령 종료 확인';}

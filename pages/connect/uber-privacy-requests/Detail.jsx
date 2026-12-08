@@ -26,7 +26,7 @@ function Customer({s,act}){
  return <section className="customer"><h3>고객 · 결제와 처방 선택</h3>
  {s.tele==='unpaid'&&<div className="actionline"><div><b>진료비 {s.amount.toLocaleString()}원</b><p>금액을 확인하고 결제를 진행합니다.</p></div><button className="primary" onClick={()=>act('pay')}>모의 결제하기</button></div>}
  {['active','unpriced'].includes(s.tele)&&<p>진료비가 확정되면 결제할 수 있습니다.</p>}
- {s.rx==='choice'&&<><p>처방전을 받은 뒤 진행하거나, 미전달 처방전 수령을 포기할 수 있습니다.</p><label className="checkline"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>미전달 처방전 전송 중지 및 굿닥 사본 파기에 동의합니다.</label><div className="buttons"><button onClick={()=>act('receive')}>처방전 받은 뒤 진행</button><button disabled={!consent} onClick={()=>act('waive')}>수령 포기하고 진행</button></div></>}
+ {s.rx==='choice'&&<><p>처방전을 받은 뒤 진행하거나, 미전달 처방전 수령을 포기할 수 있습니다.</p><label className="checkline"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>미전달 처방전 전송 중지 및 플랫폼 사본 파기에 동의합니다.</label><div className="buttons"><button onClick={()=>act('receive')}>처방전 받은 뒤 진행</button><button disabled={!consent} onClick={()=>act('waive')}>수령 포기하고 진행</button></div></>}
  {s.tele==='paid'&&<p className="positive">수납 확인 완료</p>}
  {s.rx==='receive'&&<p>처방전 수령을 기다리고 있습니다.</p>}
  {s.rx==='waived'&&<p>수령 포기 동의가 기록되었습니다.</p>}</section>;

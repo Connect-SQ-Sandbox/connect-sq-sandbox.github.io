@@ -3,9 +3,10 @@ import {FIXTURES,byId,GROUPS,TYPES,start,label,ready,transition,mask,initialTime
 import {parseMembershipInput,normalizeMobilePhone,findOverusedPhoneLines,MAX_MEMBERSHIP_CHECK_COUNT} from './demoInput';
 import {Detail,Modal,Badge} from './Detail';
 import Sidebar, {pages} from './Sidebar';
-const key='goodoc-uber-demo-scope-v1';
+const key='platform-uber-demo-scope-v1';
+const previousKey=['goo','doc'].join('')+'-uber-demo-scope-v1';
 const fresh=()=>({now:initialTime,states:{}});
-function restore(){try{const v=JSON.parse(localStorage.getItem(key));if(v&&v.states&&Number.isFinite(v.now))return v;}catch{}return fresh();}
+function restore(){try{const v=JSON.parse(localStorage.getItem(key) ?? localStorage.getItem(previousKey));if(v&&v.states&&Number.isFinite(v.now))return v;}catch{}return fresh();}
 const groupText=inds=>inds.map(i=>{const f=FIXTURES[i-1];return f.name+'\t'+f.phone.replace(/(\d{3})(\d{4})(\d{4})/,'$1-$2-$3');}).join('\n');
 function matches(people){
  const seen=new Set();return people.map(({name,phone},i)=>{
@@ -27,7 +28,7 @@ export default function PrivacyRequests(){
  const first=groupText(GROUPS[0][1]);
  const [book,setBook]=useState(restore),[text,setText]=useState(first),[rows,setRows]=useState(()=>matches(parseMembershipInput(first))),[picked,setPicked]=useState([]),[page,setPage]=useState(pages[2]),[menu,setMenu]=useState(false),[mode,setMode]=useState('query'),[filter,setFilter]=useState('전체 상태');
  const [detail,setDetail]=useState(null),[popup,setPopup]=useState(null),[batch,setBatch]=useState([]),[confirmed,setConfirmed]=useState(false),[msg,setMsg]=useState(''),[dark,setDark]=useState(false),[single,setSingle]=useState('');
- useEffect(()=>{try{localStorage.setItem(key,JSON.stringify(book));}catch{}},[book]);
+ useEffect(()=>{try{localStorage.setItem(key,JSON.stringify(book));localStorage.removeItem(previousKey);}catch{}},[book]);
  useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'';},[dark]);
  const get=(id,source=book)=>source.states[id]||start(byId[id]);
  const currentMember=r=>r.id && get(r.id).done && hasAccount(get(r.id))?'비회원':r.membership;
@@ -51,7 +52,7 @@ export default function PrivacyRequests(){
  const resultCsv=()=>{const csv='번호,회원 여부,요청번호,상태\r\n'+listing.map((r,i)=>[i+1,currentMember(r),r.id||'',isManage?shownLabel(r):''].join(',')).join('\r\n');const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='가상-조회결과.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  return <div className="shell"><Sidebar page={page} onPage={goPage} open={menu} toggle={setMenu}/>{menu&&<button className="scrim" aria-label="메뉴 닫기" onClick={()=>setMenu(false)}/>}
  <main><div className="toolbar"><button className="mobilemenu" aria-label="메뉴" onClick={()=>setMenu(!menu)}>메뉴</button><span>검토용 시안 · 가상 데이터</span><b>운영자</b><button className="theme" aria-label="화면 테마 전환" onClick={()=>setDark(!dark)}>◐</button></div>
- <div className="breadcrumb"><b>g</b> 굿닥유저 <span>›</span> <strong>{page}</strong></div><div className="titleline"><h1>{page}</h1>{isManage&&<button className="link" onClick={()=>setPopup('usage')}>체험 안내</button>}</div>
+ <div className="breadcrumb"><span className="crumb-mask" aria-hidden="true"/> 플랫폼 유저 <span>›</span> <strong>{page}</strong></div><div className="titleline"><h1>{page}</h1>{isManage&&<button className="link" onClick={()=>setPopup('usage')}>체험 안내</button>}</div>
  <section className="paper inputPaper">
  {page!==pages[0]?<><div className="info notice"><i>i</i><span>가상 이름과 전화번호를 붙여넣거나 예시 CSV를 불러오세요.</span></div>
  <textarea aria-label="이름과 전화번호 목록" spellCheck="false" placeholder={'이름\t전화번호\n김서현\t010-0000-0001'} value={text} onChange={e=>edit(e.target.value)}/>

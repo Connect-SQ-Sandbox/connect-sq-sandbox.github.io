@@ -9,6 +9,7 @@ export const SHARED_CSS = ['styles/globals.css', 'styles/connectShell.css', 'sty
 
 /** 페이지 디렉터리명 -> 화면 전용 CSS */
 export const SCREEN_CSS = {
+  'uber-privacy-requests': ['styles/uberPrivacyRequests.css'],
   'desk-unified': ['styles/deskUnified.css'],
   'connect-unified': ['styles/connectUnified.css'],
   'neighbor-doctor': ['styles/neighborDoctor.css'],
@@ -53,6 +54,6 @@ export function resolveCssFiles(pagePath) {
   if (dir === 'kakao-spec-test') return ['styles/globals.css', ...screen];
   if (dir === 'kakao-realcode-test') return ['styles/globals.css', ...screen];
   // Faithful source clone: sandbox globals change rem sizing and source font metrics.
-  if (dir === 'partners-connect-preview') return screen;
+  if (dir === 'partners-connect-preview' || dir === 'uber-privacy-requests') return screen;
   return [...SHARED_CSS, ...screen];
 }

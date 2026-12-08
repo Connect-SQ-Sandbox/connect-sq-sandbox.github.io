@@ -24,12 +24,12 @@ function HistoryPreview({request}) {
   if (person.rx) rows.push(['약국 업무 이력', request.done, accountLabel]);
 
   return <>
-    <p>기존 병원·약국 이력에서 환자 연결과 개인정보를 정리하고 진료실·상태·시각은 유지합니다. 아래는 이 요청의 현재 처리 상태를 적용한 표시 예시입니다.</p>
+    <p>기존 병원·약국 이력에서 환자 연결과 개인정보를 정리하고 진료실·상태·시각은 유지합니다. 현재 상태와 처리 후 표시를 비교할 수 있습니다.</p>
     <div className="scroll"><table className="tiny">
-      <thead><tr><th>이력</th><th>이름</th><th>연락처</th><th>진료실</th></tr></thead>
+      <thead><tr><th>이력</th><th>현재 이름·연락처</th><th>처리 후 이름·연락처</th><th>진료실</th></tr></thead>
       <tbody>{rows.map(([venue, erased, nameAfter]) => <tr key={venue}>
-        <td>{venue}</td><td>{erased ? nameAfter : mask(person.name)}</td>
-        <td>{erased ? '-' : '010-****-' + person.phone.slice(-4)}</td>
+        <td>{venue}</td><td>{erased ? nameAfter : mask(person.name)}<br/>{erased ? '-' : '010-****-' + person.phone.slice(-4)}</td>
+        <td>{nameAfter}<br/>-</td>
         <td>{venue === '약국 업무 이력' ? '해당 없음' : '제1진료실'}</td>
       </tr>)}</tbody>
     </table></div>

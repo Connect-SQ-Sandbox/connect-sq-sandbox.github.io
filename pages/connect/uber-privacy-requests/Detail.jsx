@@ -53,8 +53,8 @@ function Care({s,act,customer,setCustomer}){
 }
 export function Detail({s,act,onClose,review,runBatch}){
  const [customer,setCustomer]=useState(false); const f=byId[s.id], blocked=identityIssue(s),lock=s.locked||s.done||s.failed||!!s.hold;
- return <Modal title={f.title} sub={'요청 상세 · '+s.id} wide onClose={onClose} footer={<><button onClick={onClose}>닫기</button>{ready(s)&&<button className="primary" onClick={review}>이 요청 검토</button>}{s.due&&<button className="primary" onClick={runBatch}>다음 자정 배치 체험</button>}{s.failed&&<button className="primary" onClick={()=>act('retry')}>실패 항목 재시도</button>}{!s.done&&s.flow==='manual'&&(blocked||careIssues(s).length>0||s.failed)&&<button disabled={s.lastNotice===label(s)} onClick={()=>act('holdNotice')}>{s.lastNotice===label(s)?'보류·부분 안내 기록됨':'보류·부분 안내 기록'}</button>}{s.done&&<button disabled={s.notified} onClick={()=>act('notice')}>{s.notified?'수동 안내 기록 완료':'수동 안내 완료 기록'}</button>}</>}>
- <div className="person"><div><strong>{s.done?(hasAccount(s)?'탈퇴한 회원':'삭제된 환자 정보'):mask(f.name)}</strong><small>{f.member?'회원 요청':'비회원 태블릿 요청'} · 가상 사례</small></div><Badge>{label(s)}</Badge></div>
+ return <Modal title={f.title} sub={'요청 상세 · '+s.id} wide onClose={onClose} footer={<><button onClick={onClose}>닫기</button>{ready(s)&&<button className="primary" onClick={review}>이 요청 검토</button>}{s.due&&<button className="primary" onClick={runBatch}>다음 자정 배치 체험</button>}{s.failed&&<button className="primary" onClick={()=>act('retry')}>실패 항목 재시도</button>}{!s.done&&s.flow==='manual'&&(blocked||careIssues(s).length>0||s.failed)&&<button disabled={s.lastNotice===label(s)} onClick={()=>act('holdNotice')}>{s.lastNotice===label(s)?'보류·부분 안내 기록됨':'보류·부분 안내 기록'}</button>}</>}>
+ <div className="person"><div><strong>{mask(f.name)}</strong><small>{f.member?'회원 요청':'비회원 태블릿 요청'} · 가상 사례</small></div><Badge>{label(s)}</Badge></div>
  <div className="pair"><label>요청 범위<select value={s.type} disabled={lock||!f.member} onChange={e=>act('type',e.target.value)}>{Object.entries(TYPES).map(([k,t])=><option key={k} value={k}>{t}</option>)}</select></label>
  <label>처리 방식<select value={s.flow} disabled={lock} onChange={e=>act('flow',e.target.value)}>{Object.entries(FLOWS).map(([k,t])=><option key={k} value={k}>{t}</option>)}</select></label></div>
  {!!s.hold&&<div className="alert error">사고보전 {s.hold==='yes'?'대상입니다.':'여부가 확인되지 않았습니다.'} 승인 범위가 확인될 때까지 처리와 선처리를 보류합니다.</div>}
@@ -62,11 +62,11 @@ export function Detail({s,act,onClose,review,runBatch}){
  {s.child&&hasPatient(s)&&<label className="checkline"><input type="checkbox" checked={s.includeChild} disabled={lock||s.child!=='verified'||f.childOnly} onChange={e=>act('child',e.target.checked)}/>연결된 자녀 포함 · {s.child==='verified'?'대리권 확인됨':'대리권 확인 필요'}</label>}</section></>}
  {!blocked&&!s.done&&<Care s={s} act={act} customer={customer} setCustomer={setCustomer}/>}
  {s.due&&<div className="alert info annotated-heading"><span>처리 예약 · {dateText(s.due)} KST 재확인</span><DevelopmentNotes numbers={[4]} request={s}/></div>}
- <section className="section"><div className="annotated-heading"><h3>{s.done?'처리 검증 결과':'처리 대상 미리보기'}</h3><DevelopmentNotes numbers={[2,3]} request={s}/></div>
+ <section className="section"><div className="annotated-heading"><h3>처리 대상 미리보기</h3><DevelopmentNotes numbers={[2,3]} request={s}/></div>
  {!hasAccount(s)&&<p>회원 계정과 다른 환자의 기록은 유지합니다.</p>}
  <div className="ops">{actions(s).map(([id,t])=><div key={id}><span>{t}</span><small>{s.effects.includes(id)?'검증 완료':s.failed?'재시도 대상':'예정'}</small></div>)}</div>
  </section>
- {hasAccount(s)&&s.flow==='linked'&&<section className="section"><div className="annotated-heading"><h3>앱·외부 서비스 연결</h3><DevelopmentNotes numbers={[5]} request={s}/></div><p>{s.done?'모의 서버 발송 해제 완료':'탈퇴 확정 후 연결 해제 예정'}</p>{s.done&&<div className="buttons"><button disabled={s.deviceAck} onClick={()=>act('deviceAck')}>{s.deviceAck?'기기 정리 완료':'오프라인 앱 재실행 체험'}</button><button disabled={s.vendorAck} onClick={()=>act('vendorAck')}>{s.vendorAck?'업체 결과 확인 완료':'외부 업체 결과 수신 체험'}</button></div>}</section>}
+ {hasAccount(s)&&s.flow==='linked'&&<section className="section"><div className="annotated-heading"><h3>앱·외부 서비스 연결</h3><DevelopmentNotes numbers={[5]} request={s}/></div><p>탈퇴 확정 후 연결 해제 예정</p></section>}
  {s.events.length>0&&<section className="section"><h3>요청 처리 기록</h3><ol className="log">{s.events.map((e,i)=><li key={i}><small>{dateText(e.time)} KST</small>{e.text}</li>)}</ol></section>}
  </Modal>;
 }

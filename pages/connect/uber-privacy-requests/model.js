@@ -88,11 +88,7 @@ function finish(s,now){
 }
 export function transition(previous,action,value,now){
  const s=structuredClone(previous),f=byId[s.id];
- if(s.done){
-  if(['deviceAck','vendorAck'].includes(action)&&hasAccount(s)&&s.flow==='linked'&&!s[action]){
-   s[action]=true;event(s,action==='deviceAck'?'오프라인 앱 재실행 · 로컬 알림과 SDK 연결 정리 확인':'외부 업체 모의 삭제 결과 확인',now);
-  }
-  if(action==='notice'&&!s.notified){s.notified=true;event(s,'운영자 수동 안내 완료',now);}return s;}
+ if(s.done)return s;
  const wasCare=careIssues(s).length>0;
  if(action==='holdNotice'&&s.flow==='manual'&&!s.done&&(identityIssue(s)||wasCare||s.failed)){
   const reason=label(s);

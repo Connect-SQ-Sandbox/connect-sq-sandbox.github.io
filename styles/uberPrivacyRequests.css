@@ -51,3 +51,17 @@ button.dev-note-trigger {
 .dev-notes-list { margin:0; padding-inline-start:1.3em; }
 .dev-notes-list li + li { margin-top:8px; }
 @media(pointer:coarse) { button.dev-note-trigger { min-width:44px; min-height:44px; } }
+
+.request-tabs {display:flex;gap:22px;border-bottom:1px solid var(--line);margin:0 0 16px;padding:0 12px}
+.request-tabs button {color:var(--muted);border:none;border-bottom:3px solid transparent;border-radius:0;background:transparent;padding:10px 3px 8px;gap:7px}
+.request-tabs button[aria-selected=true] {color:var(--brand);border-bottom-color:var(--brand)}
+.request-tabs .tab-count {color:inherit;background:var(--head);border-radius:12px;min-width:21px;font-size:12px;line-height:19px;padding:0 5px}
+.request-tabs [aria-selected=true] .tab-count {background:var(--light)}
+.history-list .link {padding-inline:0}
+.history-list tr:has(button) {cursor:pointer}
+.receipt-meta {display:grid;grid-template-columns:max-content 1fr;gap:8px 20px;margin:0;font-size:14px}
+.receipt-meta dt {color:var(--muted)}
+.receipt-meta dd {margin:0;font-weight:550}
+.affected th:not(:first-child),.affected td:not(:first-child) {text-align:right}
+.count-empty {padding:12px 0;color:var(--muted)}
+.message:empty {display:none}

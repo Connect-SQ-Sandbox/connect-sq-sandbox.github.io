@@ -54,11 +54,13 @@ export default function WithdrawalVerification() {
   const [phone, setPhone] = useState('');
   const [carrier, setCarrier] = useState<Carrier | null>(null);
   const [checkedTerms, setCheckedTerms] = useState<string[]>([]);
+  const [viewedTerm, setViewedTerm] = useState<{ label: string; url: string } | null>(null);
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
   const [message, setMessage] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   const codeInput = useRef<HTMLInputElement>(null);
+  const termDialog = useRef<HTMLDialogElement>(null);
   const requestKind = sampleRequests.get(phone);
   const requiredTerms = carrier?.mvno ? [...niceTerms, mvnoTerm] : niceTerms;
   const canRequestCode = Boolean(carrier) && requiredTerms.every(term => checkedTerms.includes(term.id));
@@ -69,6 +71,10 @@ export default function WithdrawalVerification() {
   useEffect(() => {
     if (codeSent) codeInput.current?.focus();
   }, [codeSent]);
+  useEffect(() => {
+    const dialog = termDialog.current;
+    if (viewedTerm && dialog && !dialog.open) dialog.showModal();
+  }, [viewedTerm]);
 
   function checkPhone(event: React.FormEvent) {
     event.preventDefault();
@@ -202,9 +208,12 @@ export default function WithdrawalVerification() {
                               onChange={event => toggleTerm(term.id, event.target.checked)} />
                             <span><strong>필수</strong> {term.label}</span>
                           </label>
-                          <a href={`https://cert.vno.co.kr/app/agree/app_agree_m_${carrier.termsCode}.jsp?gubun=${term.id}`}
-                            target="_blank" rel="noopener noreferrer"
-                            aria-label={`${term.label} 내용 보기 (새 창)`}>보기</a>
+                          <button type="button" className="wv-term-view" aria-haspopup="dialog"
+                            aria-label={`${term.label} 내용 보기`}
+                            onClick={() => setViewedTerm({
+                              label: term.label,
+                              url: `https://cert.vno.co.kr/app/agree/app_agree_m_${carrier.termsCode}.jsp?gubun=${term.id}`,
+                            })}>보기</button>
                         </div>
                       ))}
                     </div>
@@ -248,6 +257,18 @@ export default function WithdrawalVerification() {
             </div>
           )}
         </main>
+        {viewedTerm && (
+          <dialog ref={termDialog} className="wv-term-dialog" aria-labelledby="wv-term-heading"
+            onClose={() => setViewedTerm(null)}>
+            <div className="wv-term-dialog-header">
+              <h2 id="wv-term-heading">{viewedTerm.label}</h2>
+              <button className="wv-term-close" type="button" aria-label="약관 닫기"
+                onClick={() => termDialog.current?.close()}>×</button>
+            </div>
+            <iframe className="wv-term-frame" src={viewedTerm.url} title={`${viewedTerm.label} 원문`}
+              referrerPolicy="no-referrer" sandbox="" />
+          </dialog>
+        )}
       </div>
     </div>
   );

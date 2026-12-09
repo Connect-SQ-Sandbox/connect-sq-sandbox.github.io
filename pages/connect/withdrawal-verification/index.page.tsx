@@ -5,7 +5,7 @@ type DemoResult = 'success' | 'failure';
 
 const resultType = 'pass-preview-result';
 const previewTimeoutMs = 120_000;
-const noticeCacheKey = 'withdrawal-notice-v1-agreed';
+const noticeCacheKey = 'withdrawal-notice-v2-agreed';
 
 function getCachedAgreement() {
   try {
@@ -154,6 +154,10 @@ function VerificationPage() {
                 <div>
                   <dt>본인확인에 사용하는 정보</dt>
                   <dd>이름과 휴대전화번호는 필수입니다. 생년월일과 성별은 PASS에서 제공하는 경우 대상 확인에 사용합니다.</dd>
+                </div>
+                <div>
+                  <dt>본인확인 정보 보관 및 파기</dt>
+                  <dd>본인확인으로 수집한 개인정보는 요청자 확인과 처리에 필요한 기간에만 보관합니다. 더 이상 필요하지 않으면 지체 없이 파기합니다.</dd>
                 </div>
               </dl>
               <label className="wv-agreement">

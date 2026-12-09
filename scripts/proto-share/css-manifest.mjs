@@ -9,6 +9,7 @@ export const SHARED_CSS = ['styles/globals.css', 'styles/connectShell.css', 'sty
 
 /** 페이지 디렉터리명 -> 화면 전용 CSS */
 export const SCREEN_CSS = {
+  'withdrawal-verification': ['styles/withdrawalVerification.css'],
   'uber-privacy-requests': ['styles/uberPrivacyRequests.css'],
   'desk-unified': ['styles/deskUnified.css'],
   'connect-unified': ['styles/connectUnified.css'],
@@ -52,7 +53,7 @@ export function resolveCssFiles(pagePath) {
 
   // 스펙-only 실험 페이지: 공용 shell/드로어 CSS를 상속하지 않고 리셋(globals)만 사용
   if (dir === 'kakao-spec-test') return ['styles/globals.css', ...screen];
-  if (dir === 'kakao-realcode-test') return ['styles/globals.css', ...screen];
+  if (dir === 'kakao-realcode-test' || dir === 'withdrawal-verification') return ['styles/globals.css', ...screen];
   // Faithful source clone: sandbox globals change rem sizing and source font metrics.
   if (dir === 'partners-connect-preview' || dir === 'uber-privacy-requests') return screen;
   return [...SHARED_CSS, ...screen];

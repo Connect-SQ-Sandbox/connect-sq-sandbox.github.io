@@ -41,6 +41,7 @@
   border-radius: 12px;
 }
 .wv-status { font-size: 17px; font-weight: 700; }
+.wv-card p + .wv-status { margin-top: 12px; }
 .wv-primary, .wv-secondary {
   display: block;
   width: 100%;

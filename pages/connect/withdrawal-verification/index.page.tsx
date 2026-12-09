@@ -88,6 +88,7 @@ function VerificationPage() {
           <>
             <h1 ref={heading} tabIndex={-1}>본인확인이 완료되었습니다</h1>
             <section className="wv-card" aria-label="처리 안내">
+              <p>이번 일로 불편과 걱정을 드린 점 진심으로 사과드립니다.</p>
               <p className="wv-status">처리 결과는 이메일로 안내해 드리겠습니다.</p>
             </section>
           </>

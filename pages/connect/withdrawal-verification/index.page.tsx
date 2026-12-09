@@ -5,7 +5,7 @@ type DemoResult = 'success' | 'failure';
 
 const resultType = 'pass-preview-result';
 const previewTimeoutMs = 120_000;
-const noticeCacheKey = 'withdrawal-notice-v2-agreed';
+const noticeCacheKey = 'withdrawal-notice-v3-agreed';
 
 function getCachedAgreement() {
   try {
@@ -134,7 +134,7 @@ function VerificationPage() {
         {(state === 'ready' || state === 'pending') && (
           <>
             <h1>굿닥 회원 탈퇴 및 개인정보 파기를 위한 본인인증</h1>
-            <p className="wv-intro">PASS에서 확인한 정보로 굿닥에 보관된 본인 정보를 확인하고, 파기 대상 개인정보를 처리합니다.</p>
+            <p className="wv-intro">안내에 동의하고 PASS 본인확인을 완료하면 탈퇴 또는 개인정보 파기 요청이 접수됩니다.</p>
 
             <section className="wv-card" aria-labelledby="wv-notice-title">
               <h2 id="wv-notice-title">탈퇴 및 개인정보 파기 안내</h2>
@@ -151,15 +151,32 @@ function VerificationPage() {
                   <dt>유지되는 기록</dt>
                   <dd>병원·약국의 업무 이력은 유지합니다. 병원 동의 응답과 법령에 따라 보존하는 정보는 해당 기준에 따라 관리합니다.</dd>
                 </div>
+              </dl>
+            </section>
+
+            <section className="wv-card" aria-labelledby="wv-privacy-title">
+              <h2 id="wv-privacy-title">개인정보 수집·이용 안내</h2>
+              <dl className="wv-notice">
                 <div>
-                  <dt>본인확인에 사용하는 정보</dt>
-                  <dd>이름과 휴대전화번호는 필수입니다. 생년월일과 성별은 PASS에서 제공하는 경우 대상 확인에 사용합니다.</dd>
+                  <dt>수집·이용 목적</dt>
+                  <dd>탈퇴·개인정보 파기 요청 접수, 본인과 처리 대상 확인, 요청 처리 및 결과 안내</dd>
                 </div>
                 <div>
-                  <dt>본인확인 정보 보관 및 파기</dt>
-                  <dd>본인확인으로 수집한 개인정보는 요청자 확인과 처리에 필요한 기간에만 보관합니다. 더 이상 필요하지 않으면 지체 없이 파기합니다.</dd>
+                  <dt>수집 항목</dt>
+                  <dd>이름, 휴대전화번호, 동의 여부와 일시. 생년월일·성별이 추가로 필요한 경우에는 별도로 안내합니다.</dd>
+                </div>
+                <div>
+                  <dt>보유기간 및 파기</dt>
+                  <dd>수집한 날부터 요청 처리와 최종 결과 안내를 마칠 때까지 보관합니다. 먼저 필요가 없어진 정보는 그때 지체 없이 파기합니다. 법령상 보존 의무가 있는 정보는 정해진 기간 동안 분리 보관합니다.</dd>
+                </div>
+                <div>
+                  <dt>동의 거부권</dt>
+                  <dd>동의를 거부할 수 있습니다. 동의하지 않으면 이 화면에서 PASS 본인확인을 진행할 수 없으며, 굿닥 고객지원으로 요청하실 수 있습니다.</dd>
                 </div>
               </dl>
+              <a className="wv-policy-link" href="https://link.goodoc.co.kr/privacy-policy-goodoc" target="_blank" rel="noreferrer">
+                굿닥 개인정보 처리방침
+              </a>
               <label className="wv-agreement">
                 <input type="checkbox" checked={agreed} disabled={state === 'pending'}
                   onChange={event => {
@@ -167,7 +184,7 @@ function VerificationPage() {
                     setAgreed(checked);
                     cacheAgreement(checked);
                   }} />
-                <span>안내 내용을 읽었으며 동의합니다.</span>
+                <span>안내 내용을 읽었으며 개인정보 수집·이용에 동의합니다.</span>
               </label>
               <button className="wv-primary" type="button" onClick={startVerification} disabled={!agreed}>
                 {state === 'pending' ? 'PASS 창 다시 보기' : '본인인증 진행'}

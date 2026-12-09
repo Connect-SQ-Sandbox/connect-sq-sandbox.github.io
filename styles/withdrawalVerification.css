@@ -38,6 +38,7 @@
 .wv-notice { display: grid; gap: 14px; margin-top: 16px; }
 .wv-notice dt { font-weight: 700; }
 .wv-notice dd { margin-top: 3px; color: var(--wv-muted); font-size: 14px; }
+.wv-policy-link { display: inline-block; margin-top: 14px; color: var(--wv-blue-hover); font-size: 14px; text-underline-offset: 3px; }
 .wv-agreement {
   display: flex;
   align-items: center;

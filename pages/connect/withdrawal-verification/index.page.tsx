@@ -237,7 +237,11 @@ export default function WithdrawalVerification() {
             <div className="wv-complete">
               <span className="wv-success-mark" aria-hidden="true" />
               <h1 ref={heading} tabIndex={-1}>{requestKind} 요청이<br />접수되었습니다</h1>
-              <p className="wv-description">본인인증이 완료되었습니다.<br />처리 결과는 요청할 때 남긴 이메일로<br className="wv-narrow-break" /> 안내해 드립니다.</p>
+              <p className="wv-description">
+                본인인증이 완료되었습니다.<br />
+                굿닥에서 요청하실 때 남긴 이메일로 처리 결과를 안내해 드리겠습니다.
+              </p>
+              <p className="wv-description">이번 일로 불편을 드린 점 진심으로 사과드립니다.</p>
               <div className="wv-result"><span>처리 상태</span><strong>접수 완료</strong></div>
               <button className="wv-secondary" type="button" onClick={() => returnToPhone(true)}>처음으로</button>
               <p className="wv-demo wv-demo-note">가상 접수 화면입니다. 실제 요청 접수와 이메일 발송 없이 체험할 수 있습니다.</p>

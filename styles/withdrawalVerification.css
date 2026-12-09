@@ -172,10 +172,8 @@
 .wv-complete { padding-top: 16px; text-align: center; }
 .wv-success-mark { position: relative; display: block; margin: 0 auto 18px; width: 56px; height: 56px; border-radius: 50%; color: var(--wv-action-dark); background: var(--wv-blue-pale); }
 .wv-success-mark::after { content: ""; position: absolute; width: 12px; height: 23px; border: solid currentColor; border-width: 0 3px 3px 0; transform: rotate(45deg); left: 22px; top: 13px; }
-.wv-narrow-break { display: none; }
 
 @media (max-width: 359px) {
   .wv-header, .wv-main { padding-inline: 18px; }
   .wv-steps li { font-size: 11px; }
-  .wv-narrow-break { display: initial; }
 }

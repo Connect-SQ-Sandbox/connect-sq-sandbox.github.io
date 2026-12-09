@@ -88,8 +88,7 @@ function VerificationPage() {
           <>
             <h1 ref={heading} tabIndex={-1}>본인확인이 완료되었습니다</h1>
             <section className="wv-card" aria-label="처리 안내">
-              <p className="wv-status">요청 처리가 진행될 예정입니다.</p>
-              <p>조금만 기다려 주세요.</p>
+              <p className="wv-status">처리 결과는 이메일로 안내해 드리겠습니다.</p>
             </section>
           </>
         )}

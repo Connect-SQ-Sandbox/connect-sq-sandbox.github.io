@@ -41,7 +41,6 @@
   border-radius: 12px;
 }
 .wv-status { font-size: 17px; font-weight: 700; }
-.wv-status + p { margin-top: 6px; }
 .wv-primary, .wv-secondary {
   display: block;
   width: 100%;

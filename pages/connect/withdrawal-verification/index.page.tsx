@@ -5,6 +5,24 @@ type DemoResult = 'success' | 'failure';
 
 const resultType = 'pass-preview-result';
 const previewTimeoutMs = 120_000;
+const noticeCacheKey = 'withdrawal-notice-v1-agreed';
+
+function getCachedAgreement() {
+  try {
+    return window.sessionStorage.getItem(noticeCacheKey) === 'yes';
+  } catch {
+    return false;
+  }
+}
+
+function cacheAgreement(agreed: boolean) {
+  try {
+    if (agreed) window.sessionStorage.setItem(noticeCacheKey, 'yes');
+    else window.sessionStorage.removeItem(noticeCacheKey);
+  } catch {
+    // The checkbox can still be used when session storage is disabled.
+  }
+}
 
 function PassPreviewPopup() {
   function finish(result: DemoResult) {
@@ -29,6 +47,7 @@ function PassPreviewPopup() {
 
 function VerificationPage() {
   const [state, setState] = useState<VerificationState>('ready');
+  const [agreed, setAgreed] = useState(getCachedAgreement);
   const popup = useRef<Window | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -42,6 +61,10 @@ function VerificationPage() {
     function finish(result: DemoResult) {
       popup.current?.close();
       popup.current = null;
+      if (result === 'success') {
+        cacheAgreement(false);
+        setAgreed(false);
+      }
       setState(result);
     }
 
@@ -67,6 +90,7 @@ function VerificationPage() {
   }, [state]);
 
   function startVerification() {
+    if (!agreed) return;
     if (popup.current && !popup.current.closed) {
       popup.current.focus();
       return;
@@ -89,7 +113,8 @@ function VerificationPage() {
             <h1 ref={heading} tabIndex={-1}>본인확인이 완료되었습니다</h1>
             <section className="wv-card" aria-label="처리 안내">
               <p>이번 일로 불편과 걱정을 드린 점 진심으로 사과드립니다.</p>
-              <p className="wv-status">처리 결과는 이메일로 안내해 드리겠습니다.</p>
+              <p className="wv-status">개인정보에 대한 처리 결과는 이메일로 안내해 드리겠습니다.</p>
+              <p className="wv-thanks">감사합니다.</p>
             </section>
           </>
         )}
@@ -108,12 +133,40 @@ function VerificationPage() {
 
         {(state === 'ready' || state === 'pending') && (
           <>
-            <h1>회원 탈퇴·개인정보 파기 본인확인</h1>
-            <p className="wv-intro">요청을 처리하기 위해 휴대전화로 본인확인을 진행해 주세요.</p>
-            <section className="wv-card" aria-label="휴대전화 본인확인">
-              <p>PASS에서 본인확인을 마치면 이 화면으로 돌아옵니다.</p>
-              <button className="wv-primary" type="button" onClick={startVerification}>
-                {state === 'pending' ? 'PASS 창 다시 보기' : '본인확인하기'}
+            <h1>굿닥 회원 탈퇴 및 개인정보 파기를 위한 본인인증</h1>
+            <p className="wv-intro">PASS에서 확인한 정보로 굿닥에 보관된 본인 정보를 확인하고, 파기 대상 개인정보를 처리합니다.</p>
+
+            <section className="wv-card" aria-labelledby="wv-notice-title">
+              <h2 id="wv-notice-title">탈퇴 및 개인정보 파기 안내</h2>
+              <dl className="wv-notice">
+                <div>
+                  <dt>굿닥 회원이신 경우</dt>
+                  <dd>굿닥 회원 탈퇴와 파기 대상 개인정보 처리가 함께 진행됩니다.</dd>
+                </div>
+                <div>
+                  <dt>굿닥 회원이 아니신 경우</dt>
+                  <dd>굿닥을 통한 병원 접수·예약에 사용된 이름, 휴대전화번호 등 파기 대상 개인정보를 삭제합니다.</dd>
+                </div>
+                <div>
+                  <dt>유지되는 기록</dt>
+                  <dd>병원·약국의 업무 이력은 유지합니다. 병원 동의 응답과 법령에 따라 보존하는 정보는 해당 기준에 따라 관리합니다.</dd>
+                </div>
+                <div>
+                  <dt>본인확인에 사용하는 정보</dt>
+                  <dd>이름과 휴대전화번호는 필수입니다. 생년월일과 성별은 PASS에서 제공하는 경우 대상 확인에 사용합니다.</dd>
+                </div>
+              </dl>
+              <label className="wv-agreement">
+                <input type="checkbox" checked={agreed} disabled={state === 'pending'}
+                  onChange={event => {
+                    const checked = event.target.checked;
+                    setAgreed(checked);
+                    cacheAgreement(checked);
+                  }} />
+                <span>안내 내용을 읽었으며 동의합니다.</span>
+              </label>
+              <button className="wv-primary" type="button" onClick={startVerification} disabled={!agreed}>
+                {state === 'pending' ? 'PASS 창 다시 보기' : '본인인증 진행'}
               </button>
               {state === 'pending' && <p className="wv-pending" role="status">PASS 본인확인 결과를 기다리고 있습니다.</p>}
             </section>

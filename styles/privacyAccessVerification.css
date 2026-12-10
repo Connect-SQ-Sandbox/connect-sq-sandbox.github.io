@@ -1,0 +1,54 @@
+.wva-page .wv-header {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wva-preview {
+  color: var(--wv-muted);
+  background: #f4f5f7;
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.wva-intro { color: var(--wv-muted); }
+.wva-intro p + p { margin-top: 10px; }
+
+.wva-panel {
+  margin-top: 12px;
+  padding: 13px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.wva-scope {
+  margin-top: 20px;
+  background: #f1f7ff;
+  border: 1px solid #d5eaff;
+}
+
+.wva-privacy {
+  background: #f5f6f8;
+  color: var(--wv-muted);
+}
+
+.wva-panel h2 { color: var(--wv-ink); font-size: inherit; }
+.wva-panel h2 + p, .wva-panel dl { margin-top: 4px; }
+.wva-privacy h2:not(:first-child) { margin-top: 10px; }
+.wva-privacy dl div + div { margin-top: 4px; }
+.wva-privacy dt, .wva-privacy dd { display: inline; }
+.wva-privacy dt { margin-right: 6px; font-weight: 650; }
+.wva-page .wv-agreement { margin-top: 15px; padding-top: 0; border-top: 0; font-size: 15px; }
+
+.wva-back {
+  min-height: 44px;
+  margin: -4px 0 8px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--wv-blue-hover);
+  font-size: 15px;
+  font-weight: 650;
+}

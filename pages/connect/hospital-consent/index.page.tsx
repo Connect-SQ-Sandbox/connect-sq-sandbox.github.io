@@ -1,6 +1,6 @@
 /**
  * 병원 약관 동의 내역 · 검토용 모바일 시안
- * 버전 v2 · 2026-12-10 · https://connect-sq-sandbox.github.io/out/hospital-consent.html
+ * 버전 v3 · 2026-12-10 · https://connect-sq-sandbox.github.io/out/hospital-consent.html
  * 더보기 → 설정 → 약관 · 정보 → 로그인 또는 모의 본인인증 → 병원별 응답 → 변경·파기 요청
  * React · plain CSS · 예시 데이터 · 네트워크 0
  */
@@ -264,7 +264,7 @@ export default function Page() {
           <>
             <Header back={back} />
             <div className="hc-form">
-              <h2>PASS 본인확인</h2>
+              <h2>NICE 본인인증</h2>
               <p>모의 본인인증 결과를 선택해주세요.</p>
               {notice && <p role="status">{notice}</p>}
             </div>

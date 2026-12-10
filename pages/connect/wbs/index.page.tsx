@@ -658,10 +658,10 @@ export default function ConnectWbsPage() {
               context: byPerson ? parent?.name : undefined,
             })}
             {renderAssignee(kind, item)}
+            <span className="due">{shortDate(item.due)}</span>
             {!byPerson && kind === "story" && <button className="row-add text-button" type="button"
               aria-label={item.name + " 하위 작업 추가"} title="하위 작업 추가"
               onClick={() => setEditor({ kind: "subtask", storyId: item.id })}><FiPlus /><span>하위 작업</span></button>}
-            <span className="due">{shortDate(item.due)}</span>
           </div>
           {renderDays(kind, item)}
         </div>
@@ -754,9 +754,9 @@ export default function ConnectWbsPage() {
                       context: group.badge,
                     })}
                     {epic && renderAssignee("epic", epic)}
+                    <span className="due">{epic?.due ? shortDate(epic.due) : ""}</span>
                     {epic && <button className="text-button row-add" type="button" aria-label="스토리 추가" title="스토리 추가"
                       onClick={() => addStory(epic.id)}><FiPlus /><span>스토리</span></button>}
-                    <span className="due">{epic?.due ? shortDate(epic.due) : ""}</span>
                   </div>
                   {epic ? renderDays("epic", epic) : <div className="group-track" />}
                 </div>

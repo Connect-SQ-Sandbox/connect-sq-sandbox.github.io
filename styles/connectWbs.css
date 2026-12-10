@@ -69,7 +69,7 @@ button svg, a svg, .group-icon svg { flex: none; width: 17px; height: 17px; }
     right calc(var(--due-width) + var(--assignee-width)) top;
   background-repeat: no-repeat;
 }
-.fixed > .row-grip { grid-column: 1; justify-self: end; }
+.fixed > .row-grip { grid-column: 1; justify-self: start; margin-inline-start: var(--grip-inset); }
 .work-heading, .work-main { grid-column: 2; }
 .assignee-heading, .owner { grid-column: 3; padding-left: 6px; }
 .assignee-heading, .owner, .due { font-size: 14px; font-weight: 500; color: #737e8a; }
@@ -127,7 +127,7 @@ button svg, a svg, .group-icon svg { flex: none; width: 17px; height: 17px; }
 .assignee-options button svg { margin-left: auto; width: 15px; height: 15px; }
 .assignee-empty { margin: 0; padding: 8px 9px; }
 .row-grip, .row-toggle { display: inline-grid; place-items: center; width: 20px; height: 30px; flex: none; border: 0; border-radius: 5px; padding: 0; background: transparent; color: var(--muted); }
-.row-grip { width: calc(var(--grip-inset) + var(--grip-width)); height: var(--day-height); padding-inline-start: var(--grip-inset); cursor: grab; touch-action: none; }
+.row-grip { width: var(--grip-width); height: var(--day-height); cursor: grab; touch-action: none; }
 .row-grip:active { cursor: grabbing; }
 .row-grip:hover, button.row-toggle:hover { background: #e5f1ff; color: var(--accent); }
 .row-toggle svg { width: 14px; height: 14px; }

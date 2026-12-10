@@ -647,7 +647,10 @@ export default function ConnectWbsPage() {
             <button onClick={() => setView("epic")} aria-pressed={!byPerson}><FiLayers />에픽별</button>
             <button onClick={() => setView("person")} aria-pressed={byPerson}><FiUsers />인원별</button>
           </div>
-          <button className="button" onClick={() => setEditor({ kind: "people" })}><FiUsers />인원 관리</button>
+          <div className="toolbar-actions">
+            <button className="button" onClick={() => setEditor({ kind: "people" })}><FiUsers />인원 관리</button>
+            <button className="button primary" onClick={() => setEditor({ kind: "epic" })}><FiPlus />에픽 추가</button>
+          </div>
         </div>
       </div>
 
@@ -670,8 +673,6 @@ export default function ConnectWbsPage() {
             <div className="fixed head-labels" ref={headings}>
               <span className="work-heading">업무</span>
               <span className="assignee-heading">담당자</span>
-              <button className="button primary add-epic" aria-label="에픽 추가" title="에픽 추가"
-                onClick={() => setEditor({ kind: "epic" })}><FiPlus /><span>에픽 추가</span></button>
               <span className="due">기한</span>
             </div>
             <div className="date-headers">

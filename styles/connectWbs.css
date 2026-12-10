@@ -22,6 +22,7 @@ h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spac
 .toolbar button:disabled { opacity: .45; }
 .period-controls, .toolbar-end, .view-switch { display: flex; align-items: center; gap: 9px; }
 .toolbar-end { gap: 14px; }
+.toolbar-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: inherit; }
 .button, .icon-button, .month, .view-switch button { display: inline-flex; gap: 6px; align-items: center; justify-content: center; background: #fff; color: var(--ink); white-space: nowrap; }
 .button, .icon-button { border: 1px solid #cdd0df; border-radius: 7px; min-height: 43px; }
 .button { padding: 0 14px; font-weight: 650; font-size: 15px; }
@@ -65,12 +66,11 @@ h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spac
 .fixed > .row-grip { grid-column: 1; justify-self: end; }
 .work-heading, .story-main, .group-main { grid-column: 2; }
 .assignee-heading, .owner { grid-column: 3; padding-left: 8px; }
-.add-epic, .group-add, .row-add { grid-column: 4; justify-self: stretch; }
+.group-add, .row-add { grid-column: 4; justify-self: stretch; }
 .due, .group-due { grid-column: 5; text-align: center; }
 .grid-head { position: sticky; top: 0; z-index: 5; box-shadow: 0 1px #cdd1de; }
 .head-labels { font-weight: 800; }
 .work-heading { padding-left: 8px; }
-.add-epic { min-height: 34px; padding: 0 6px; font-size: inherit; }
 .date-headers { background: #fff; }
 .week-labels, .dates, .cells, .group-track {
   display: grid;
@@ -195,25 +195,28 @@ h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spac
 .work-detail-fields dd { margin: 0; overflow-wrap: anywhere; }
 .work-detail-fields a { color: var(--accent); }
 .form-error { color: #a22d31; margin: 0; font-size: 14px; }
+@media (max-width: 840px) {
+  .toolbar { padding: 0 8px; gap: 6px; }
+  .period-controls, .toolbar-end { gap: 3px; }
+  .toolbar .month { padding-inline: 4px; }
+  .toolbar .month svg, .view-switch button svg { display: none; }
+  .toolbar-actions .button { gap: 4px; }
+  .toolbar-actions svg { width: 14px; height: 14px; }
+  .toolbar .button, .view-switch button { padding-inline: 7px; }
+  .toolbar .today { margin-left: 0; }
+  .toolbar .icon-button { width: 40px; }
+}
 @media (max-width: 720px) {
   :root { --fixed: clamp(224px, 64vw, 340px); }
   .brand-bar { padding: 0 14px; }
   .app-icon { width: 22px; height: 36px; }
   h1 { font-size: 26px; }
-  .toolbar { padding: 0 8px; gap: 6px; }
-  .period-controls, .toolbar-end { gap: 3px; }
-  .toolbar .month { padding-inline: 4px; }
-  .toolbar .month svg, .toolbar-end button svg { display: none; }
-  .toolbar .button, .view-switch button { padding-inline: 7px; }
-  .toolbar .today { margin-left: 0; }
-  .toolbar .icon-button { width: 40px; }
   .button, .icon-button { min-height: 36px; }
   .grid { --grip-inset: 5px; --grip-width: 14px; --assignee-width: 71px; --action-width: 34px; --due-width: 46px; }
   .assignee-heading, .owner { padding-left: 4px; }
   .owner-button { padding-right: 3px; }
   .owner-button svg { height: 10px; width: 10px; }
-  .add-epic { justify-self: center; width: 28px; min-height: 28px; padding: 0; }
-  .add-epic span, .group-add span, .row-add span { display: none; }
+  .group-add span, .row-add span { display: none; }
   .group-main, .story-main { gap: 3px; }
   .group-main { padding-left: 4px; }
   .story-main { padding-left: 16px; }

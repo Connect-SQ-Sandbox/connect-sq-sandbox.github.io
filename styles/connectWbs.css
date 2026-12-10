@@ -187,8 +187,13 @@ h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spac
 .button.danger:hover { background: #fff0f0; border-color: #d58f92; }
 .button.primary.danger { color: #fff; background: #a22d31; border-color: #a22d31; }
 .button.primary.danger:hover { background: #872328; border-color: #872328; }
-.person-delete-description { display: grid; gap: 6px; font-size: 15px; overflow-wrap: anywhere; }
-.person-delete-description p { margin: 0; }
+.delete-description { display: grid; gap: 6px; font-size: 15px; overflow-wrap: anywhere; }
+.delete-description p { margin: 0; }
+.work-detail-title { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.work-detail-fields { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 14px; }
+.work-detail-fields dt { color: var(--muted); }
+.work-detail-fields dd { margin: 0; overflow-wrap: anywhere; }
+.work-detail-fields a { color: var(--accent); }
 .form-error { color: #a22d31; margin: 0; font-size: 14px; }
 @media (max-width: 720px) {
   :root { --fixed: clamp(224px, 64vw, 340px); }

@@ -2,6 +2,17 @@ export const itemList = { epic: "epics", story: "stories", subtask: "subtasks", 
 const parentField = { story: "epicId", subtask: "storyId" };
 const parentType = { story: "epic", subtask: "story" };
 
+export function workRemovalIds(plan, kind, id) {
+  const epics = new Set(kind === "epic" ? [id] : []);
+  const stories = new Set(plan.stories
+    .filter((story) => (kind === "story" && story.id === id) || epics.has(story.epicId))
+    .map((story) => story.id));
+  const subtasks = new Set(plan.subtasks
+    .filter((task) => (kind === "subtask" && task.id === id) || stories.has(task.storyId))
+    .map((task) => task.id));
+  return { epics, stories, subtasks };
+}
+
 export function resolveDrop(plan, source, target, pointerRatio) {
   if (source.id === target.id && source.kind === target.kind) return null;
   const siblings = plan[itemList[source.kind]];

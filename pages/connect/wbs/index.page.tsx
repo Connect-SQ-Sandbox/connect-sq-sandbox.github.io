@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { createPortal } from "react-dom";
 import { LuGripVertical, LuPanelLeftClose, LuPanelLeftOpen } from "react-icons/lu";
 import { addDays, calendarRange, dateIndex, daySize, firstOfMonth, isWeekday, monday, todayKey, toDate, weekLabel } from "./calendar.mjs";
-import { itemList, moveItem, resolveDrop, siblingDrop } from "./hierarchy.mjs";
+import { itemList, moveItem, resolveDrop, siblingDrop, workRemovalIds } from "./hierarchy.mjs";
 import { FiCalendar, FiCheck, FiChevronDown, FiChevronLeft, FiChevronRight, FiLayers, FiLink, FiPlus, FiSearch, FiUsers, FiX, FiZap } from "react-icons/fi";
 
 const storageKey = "connect-wbs-local-v1";
@@ -59,10 +59,12 @@ function loadPlan() {
   return seed;
 }
 
-function Editor({ editor, plan, onClose, onSave, onRemovePerson }) {
+function Editor({ editor, plan, onClose, onSave, onRemovePerson, onRemoveWork }) {
   const dialogRef = useRef(null);
   const cancelRemoval = useRef(null);
+  const workTitle = useRef(null);
   const [appError, setAppError] = useState("");
+  const [workMode, setWorkMode] = useState("details");
   const [person, setPerson] = useState(null);
   const [personToRemove, setPersonToRemove] = useState(null);
   const [peopleQuery, setPeopleQuery] = useState("");
@@ -74,11 +76,27 @@ function Editor({ editor, plan, onClose, onSave, onRemovePerson }) {
       .sort((a, b) => koreanNames.compare(a.name, b.name))
     : [];
   const kind = person ? "person" : editor.kind;
-  const { item = person ?? {}, epicId, storyId, personId } = editor;
+  const { item: selectedItem, epicId, storyId, personId } = editor;
+  const item = selectedItem
+    ? plan[itemList[kind]].find((entry) => entry.id === selectedItem.id) ?? selectedItem
+    : person ?? {};
+  const existingWork = Boolean(selectedItem?.id) && kind !== "person";
+  const showDetails = existingWork && workMode === "details";
+  const removingWork = existingWork && workMode === "remove";
+  const removal = removingWork ? item : personToRemove;
+  const workIds = removingWork ? workRemovalIds(plan, kind, item.id) : null;
+  const extraStories = workIds ? workIds.stories.size - Number(kind === "story") : 0;
+  const extraTasks = workIds ? workIds.subtasks.size - Number(kind === "subtask") : 0;
+  const included = [
+    extraStories > 0 && "스토리 " + extraStories + "개",
+    extraTasks > 0 && "하위 작업 " + extraTasks + "개",
+  ].filter(Boolean).join(", ");
   const names = { epic: "에픽", story: "스토리", subtask: "하위 작업", person: "인원" };
-  const title = personToRemove ? "인원 삭제" : showPeople ? "인원 관리" : names[kind] + (item.id ? " 수정" : " 추가");
+  const modeLabel = removal ? " 삭제" : showDetails ? " 상세" : item.id ? " 수정" : " 추가";
+  const title = showPeople ? "인원 관리" : (personToRemove ? names.person : names[kind]) + modeLabel;
   useEffect(() => { dialogRef.current.showModal(); }, []);
-  useLayoutEffect(() => { cancelRemoval.current?.focus(); }, [personToRemove]);
+  useLayoutEffect(() => { cancelRemoval.current?.focus(); }, [removal]);
+  useLayoutEffect(() => { workTitle.current?.focus(); }, [showDetails]);
 
   function returnToPeople() {
     setAppError("");
@@ -88,7 +106,22 @@ function Editor({ editor, plan, onClose, onSave, onRemovePerson }) {
 
   function cancelEdit() {
     if (person || personToRemove) returnToPeople();
+    else if (existingWork && !showDetails) returnToDetails();
     else onClose();
+  }
+
+  function returnToDetails() {
+    setAppError("");
+    setWorkMode("details");
+  }
+
+  function confirmRemoval() {
+    if (removingWork) {
+      onRemoveWork(kind, item);
+    } else {
+      onRemovePerson(personToRemove);
+      returnToPeople();
+    }
   }
 
   function submit(event) {
@@ -113,10 +146,11 @@ function Editor({ editor, plan, onClose, onSave, onRemovePerson }) {
       if (managesPeople && !matchesRosterSearch(updated, peopleNeedle)) setPeopleQuery("");
     } else onSave(kind, { ...fields, id, name, jira });
     if (managesPeople) returnToPeople();
+    if (existingWork) returnToDetails();
   }
   return (
     <dialog className="editor" ref={dialogRef} aria-labelledby="editor-title"
-      aria-describedby={personToRemove ? "person-delete-description" : undefined}
+      aria-describedby={removal ? "delete-description" : undefined}
       onCancel={(event) => { event.preventDefault(); cancelEdit(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="editor-content">
@@ -124,17 +158,17 @@ function Editor({ editor, plan, onClose, onSave, onRemovePerson }) {
           <h2 id="editor-title">{title}</h2>
           <button className="icon-button plain" type="button" onClick={onClose} aria-label="닫기"><FiX /></button>
         </header>
-        {personToRemove ? <>
-          <div className="person-delete-description" id="person-delete-description">
-            <p><strong>{personToRemove.name}</strong> 님을 삭제할까요?</p>
-            <p>기존 업무는 유지되며 담당자는 미배정으로 바뀝니다.</p>
+        {removal ? <>
+          <div className="delete-description" id="delete-description">
+            <p><strong>{removal.name}</strong>{removingWork ? " 업무를 삭제할까요?" : " 님을 삭제할까요?"}</p>
+            {removingWork ? <>
+              {included && <p>{included}도 함께 삭제됩니다.</p>}
+              <p>삭제한 업무는 복구할 수 없습니다.</p>
+            </> : <p>기존 업무는 유지되며 담당자는 미배정으로 바뀝니다.</p>}
           </div>
           <footer className="editor-actions">
-            <button className="button" type="button" ref={cancelRemoval} onClick={returnToPeople}>취소</button>
-            <button className="button primary danger" type="button" onClick={() => {
-              onRemovePerson(personToRemove);
-              returnToPeople();
-            }}>삭제</button>
+            <button className="button" type="button" ref={cancelRemoval} onClick={cancelEdit}>취소</button>
+            <button className="button primary danger" type="button" onClick={confirmRemoval}>삭제</button>
           </footer>
         </> : showPeople ? <>
           {visiblePeople.length > 0 ? <ul className="people-list" aria-label="등록된 인원">
@@ -159,6 +193,23 @@ function Editor({ editor, plan, onClose, onSave, onRemovePerson }) {
               value={peopleQuery} onChange={(event) => setPeopleQuery(event.target.value)} />
             <button className="button primary" type="button" autoFocus
               onClick={() => setPerson({})}><FiPlus aria-hidden="true" />인원 추가</button>
+          </footer>
+        </> : showDetails ? <>
+          <h3 className="work-detail-title" tabIndex={-1} ref={workTitle}>{item.name}</h3>
+          <dl className="work-detail-fields">
+            {kind === "story" && <>
+              <dt>상위 에픽</dt><dd>{plan.epics.find((epic) => epic.id === item.epicId)?.name ?? "—"}</dd>
+            </>}
+            {kind === "subtask" && <>
+              <dt>상위 스토리</dt><dd>{plan.stories.find((story) => story.id === item.storyId)?.name ?? "—"}</dd>
+            </>}
+            <dt>담당자</dt><dd>{plan.people.find((owner) => owner.id === item.personId)?.name ?? "미배정"}</dd>
+            <dt>기한</dt><dd>{item.due || "—"}</dd>
+            <dt>Jira 링크</dt><dd>{item.jira ? <a href={item.jira} target="_blank" rel="noreferrer">Jira 열기</a> : "—"}</dd>
+          </dl>
+          <footer className="editor-actions">
+            <button className="button danger" type="button" onClick={() => setWorkMode("remove")}>삭제</button>
+            <button className="button primary" type="button" onClick={() => setWorkMode("edit")}>수정</button>
           </footer>
         </> : <form className="editor-fields" onSubmit={submit}>
           <label>{kind === "person" ? "이름" : "제목"}
@@ -312,7 +363,7 @@ export default function ConnectWbsPage() {
       next.delete("person:" + (item.personId || "unassigned"));
       return next;
     });
-    if (editor?.kind !== "people") setEditor(null);
+    if (editor?.kind !== "people" && (kind === "person" || !editor?.item?.id)) setEditor(null);
     setNotice(item.name + " 저장 완료");
   }
 
@@ -343,6 +394,20 @@ export default function ConnectWbsPage() {
       return next;
     });
     setNotice(person.name + " 삭제 완료");
+  }
+
+  function removeWork(kind, item) {
+    setPlan((current) => {
+      const ids = workRemovalIds(current, kind, item.id);
+      return {
+        ...current,
+        epics: current.epics.filter((epic) => !ids.epics.has(epic.id)),
+        stories: current.stories.filter((story) => !ids.stories.has(story.id)),
+        subtasks: current.subtasks.filter((task) => !ids.subtasks.has(task.id)),
+      };
+    });
+    setEditor(null);
+    setNotice(item.name + " 삭제 완료");
   }
 
   function assignWork(kind, id, personId) {
@@ -676,7 +741,7 @@ export default function ConnectWbsPage() {
       {editor?.kind === "date" && <DateEditor start={firstDay} min={min} max={max} onClose={() => setEditor(null)}
         onPick={(date) => { jumpTo(date); setEditor(null); }} />}
       {editor && editor.kind !== "date" && <Editor editor={editor} plan={plan}
-        onClose={() => setEditor(null)} onSave={save} onRemovePerson={removePerson} />}
+        onClose={() => setEditor(null)} onSave={save} onRemovePerson={removePerson} onRemoveWork={removeWork} />}
       {assignee && <AssigneePicker key={assignee.id}
         anchor={assignee.anchor} people={plan.people}
         selectedId={plan[itemList[assignee.kind]].find((item) => item.id === assignee.id)?.personId}

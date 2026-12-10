@@ -130,14 +130,19 @@ async function main() {
 
   const js = result.outputFiles[0].text;
 
-  /* ---- 4) CSS 조립(CDN @import strip) ---- */
+  /* ---- 4) CSS 조립(CDN @import 제거, 로컬 웹폰트 인라인) ---- */
   const cssFiles = resolveCssFiles(pageRel);
   const cdnImportRe = /@import\s+url\(\s*['"]?https?:\/\/[^)]*\)\s*;?/gi;
   const css = cssFiles
     .map((rel) => {
       const abs = path.resolve(REPO_ROOT, rel);
       if (!fs.existsSync(abs)) fail(`CSS를 찾을 수 없습니다: ${rel}`);
-      return `/* ${rel} */\n${fs.readFileSync(abs, 'utf8').replace(cdnImportRe, '')}`;
+      const source = fs.readFileSync(abs, 'utf8').replace(cdnImportRe, '');
+      const inlined = source.replace(/url\(\s*(["']?)(\.{1,2}\/[^"'\s)]+\.woff2)\1\s*\)/gi, (_, _quote, fontPath) => {
+        const font = fs.readFileSync(path.resolve(path.dirname(abs), fontPath));
+        return `url("data:font/woff2;base64,${font.toString('base64')}")`;
+      });
+      return `/* ${rel} */\n${inlined}`;
     })
     .join('\n\n');
 

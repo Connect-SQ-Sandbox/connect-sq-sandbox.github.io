@@ -17,6 +17,17 @@ export function firstOfMonth(key, offset = 0) {
 }
 
 export function monday(key) { return addDays(key, -((toDate(key).getUTCDay() + 6) % 7)); }
+
+export function weekLabel(weekStart) {
+  // The Thursday assigns the week to its month and ISO week-numbering year.
+  const thursday = toDate(addDays(weekStart, 3));
+  const firstDayOfYear = Date.UTC(thursday.getUTCFullYear(), 0, 1);
+  const sevenDays = 7 * 24 * 60 * 60 * 1000;
+  const weekOfYear = Math.floor((thursday.getTime() - firstDayOfYear) / sevenDays) + 1;
+  const weekOfMonth = Math.ceil(thursday.getUTCDate() / 7);
+  return `${thursday.getUTCMonth() + 1}월 ${weekOfMonth}주차 · ${weekOfYear}주`;
+}
+
 export function isWeekday(day) {
   const weekday = toDate(day).getUTCDay();
   return weekday > 0 && weekday < 6;

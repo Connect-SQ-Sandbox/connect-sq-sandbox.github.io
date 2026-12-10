@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LuGripVertical, LuPanelLeftClose, LuPanelLeftOpen } from "react-icons/lu";
-import { addDays, calendarRange, dateIndex, daySize, firstOfMonth, isWeekday, monday, todayKey, toDate } from "./calendar.mjs";
+import { addDays, calendarRange, dateIndex, daySize, firstOfMonth, isWeekday, monday, todayKey, toDate, weekLabel } from "./calendar.mjs";
 import { itemList, moveItem, resolveDrop, siblingDrop } from "./hierarchy.mjs";
 import { FiCalendar, FiCheck, FiChevronDown, FiChevronLeft, FiChevronRight, FiLayers, FiLink, FiPlus, FiSearch, FiUsers, FiX, FiZap } from "react-icons/fi";
 
@@ -611,7 +611,10 @@ export default function ConnectWbsPage() {
             </div>
             <div className="date-headers">
               <div className="week-labels">
-                {weeks.map(({ start, index, span }) => <div key={start} style={{ gridColumn: (index + 1) + " / span " + span }}>{shortDate(start)} 주</div>)}
+                {weeks.map(({ start, index, span }) => {
+                  const label = weekLabel(start);
+                  return <div key={start} title={label} style={{ gridColumn: (index + 1) + " / span " + span }}>{label}</div>;
+                })}
               </div>
               <div className="dates">
                 {visibleDays.map((date) => <div key={date} data-date={date} data-week-end={toDate(date).getUTCDay() === 5 || undefined} className={date === today ? "is-today" : ""}>{shortDate(date)} <span>{weekdays[toDate(date).getUTCDay()]}</span></div>)}

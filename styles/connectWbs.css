@@ -1,5 +1,11 @@
-@font-face { font-family: "WBS Sans"; src: local("Pretendard"), local("Apple SD Gothic Neo"), local("Malgun Gothic"); }
-:root { font-family: "WBS Sans", "Noto Sans KR", sans-serif; color: #141522; background: #fafafb; font-synthesis: none; --ink: #141522; --accent: #0073fa; --line: #e0e1e9; --muted: #646778; --fixed: clamp(360px, 38.5vw, 585px); --toolbar-font: 15px; }
+@font-face {
+  font-family: Pretendard;
+  src: url("../assets/wbs/pretendard/PretendardVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 45 930;
+  font-display: swap;
+}
+:root { font-family: Pretendard, sans-serif; color: #141522; background: #fafafb; font-synthesis: none; --ink: #141522; --accent: #0073fa; --line: #e0e1e9; --muted: #646778; --fixed: clamp(360px, 38.5vw, 585px); --toolbar-font: 15px; }
 * { box-sizing: border-box; }
 body { margin: 0; }
 button, input, select { font: inherit; }
@@ -72,7 +78,7 @@ h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spac
   padding-left: var(--date-offset);
 }
 .week-labels { height: 32px; background: #ecedf3; }
-.week-labels > div { display: grid; place-items: center; border-right: 1px solid #d7d9e4; border-bottom: 1px solid #d7d9e4; font-weight: 750; }
+.week-labels > div { min-width: 0; padding-inline: 4px; line-height: 31px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid #d7d9e4; border-bottom: 1px solid #d7d9e4; font-weight: 400; }
 .dates > div { display: flex; align-items: center; justify-content: center; gap: 3px; height: var(--day-height); font-weight: 700; border-right: 1px solid var(--line); }
 .dates span { color: #717387; }
 .dates .is-today { background: #e7f2ff; color: var(--accent); }

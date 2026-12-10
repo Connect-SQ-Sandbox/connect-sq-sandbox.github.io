@@ -31,8 +31,8 @@ function shortDate(key) {
 const seed = {
   people: peopleSeed,
   epics: [
-    { id: "privacy", name: "예약 화면 개선", due: "2026-12-22", jira: "" },
-    { id: "payment", name: "결제 사용성 개선", due: "2026-12-23", jira: "" },
+    { id: "privacy", name: "예약 화면 개선", due: "2026-12-22", jira: "", days: [] },
+    { id: "payment", name: "결제 사용성 개선", due: "2026-12-23", jira: "", days: [] },
   ],
   stories: [
     ["s1", "privacy", "plan", "예약 흐름 검토", "2026-12-17", "2026-12-14", 3],
@@ -204,6 +204,7 @@ function Editor({ editor, plan, onClose, onSave, onRemovePerson, onRemoveWork })
               <dt>상위 스토리</dt><dd>{plan.stories.find((story) => story.id === item.storyId)?.name ?? "—"}</dd>
             </>}
             <dt>담당자</dt><dd>{plan.people.find((owner) => owner.id === item.personId)?.name ?? "미배정"}</dd>
+            {kind === "epic" && <><dt>시작일</dt><dd>{item.days?.[0] ?? "—"}</dd></>}
             <dt>기한</dt><dd>{item.due || "—"}</dd>
             <dt>Jira 링크</dt><dd>{item.jira ? <a href={item.jira} target="_blank" rel="noreferrer">Jira 열기</a> : "—"}</dd>
           </dl>
@@ -353,7 +354,7 @@ export default function ConnectWbsPage() {
     const key = itemList[kind];
     setPlan((current) => {
       const previous = current[key].find((entry) => entry.id === item.id);
-      const updated = { ...(kind === "story" || kind === "subtask" ? { days: [] } : {}), ...previous, ...item };
+      const updated = { ...(kind !== "person" ? { days: [] } : {}), ...previous, ...item };
       return { ...current, [key]: previous ? current[key].map((entry) => entry.id === item.id ? updated : entry) : [...current[key], updated] };
     });
     setCollapsed((current) => {
@@ -428,11 +429,11 @@ export default function ConnectWbsPage() {
   function paint(kind, id, days, activate) {
     setPlan((current) => ({
       ...current,
-      [itemList[kind]]: current[itemList[kind]].map((story) => {
-        if (story.id !== id) return story;
-        const next = new Set(story.days);
+      [itemList[kind]]: current[itemList[kind]].map((item) => {
+        if (item.id !== id) return item;
+        const next = new Set(item.days ?? []);
         for (const day of days) activate ? next.add(day) : next.delete(day);
-        return { ...story, days: [...next].sort() };
+        return { ...item, days: [...next].sort() };
       }),
     }));
   }
@@ -442,12 +443,12 @@ export default function ConnectWbsPage() {
     const last = from < to ? to : from;
     return days.filter((day) => day >= first && day <= last);
   }
-  function startPaint(event, story, date, kind) {
+  function startPaint(event, kind, id, date, planned) {
     if (event.button !== 0 || !event.isPrimary) return;
     if (event.pointerType === "touch") return;
     event.preventDefault();
     event.currentTarget.focus({ preventScroll: true });
-    const active = { id: story.id, kind, from: date, to: date, activate: !story.days.includes(date), pointerId: event.pointerId };
+    const active = { id, kind, from: date, to: date, activate: !planned, pointerId: event.pointerId };
     drag.current = active;
     grid.current.setPointerCapture(event.pointerId);
     setDragPreview(active);
@@ -455,8 +456,8 @@ export default function ConnectWbsPage() {
   function movePaint(event) {
     const active = drag.current;
     if (!active || active.pointerId !== event.pointerId) return;
-    const cell = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-date][data-story]");
-    if (cell?.dataset.story !== active.id) return;
+    const cell = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-date][data-work-id]");
+    if (cell?.dataset.workId !== active.id || cell.dataset.workKind !== active.kind) return;
     const to = cell.dataset.date;
     if (to === active.to) return;
     drag.current = { ...active, to };
@@ -574,6 +575,26 @@ export default function ConnectWbsPage() {
     </button>;
   }
 
+  function renderDays(kind, item) {
+    return <div className="cells">
+      {visibleDays.map((date) => {
+        const planned = item.days?.includes(date) ?? false;
+        const isPreview = dragPreview?.id === item.id && dragPreview.kind === kind && selection.includes(date);
+        return <button key={date} className="day-cell" type="button"
+          data-week-end={toDate(date).getUTCDay() === 5 || undefined}
+          data-work-id={item.id} data-work-kind={kind} data-date={date}
+          data-preview={isPreview ? dragPreview.activate ? "add" : "remove" : undefined}
+          aria-pressed={planned} aria-label={item.name + " " + shortDate(date) + " 일정" + (item.due === date ? " · 기한" : "")}
+          onPointerDown={(event) => startPaint(event, kind, item.id, date, planned)}
+          onClick={(event) => { if (event.detail === 0 || event.nativeEvent.pointerType === "touch") paint(kind, item.id, [date], !planned); }}>
+          {item.due === date && <i className="milestone" aria-hidden="true" />}
+          {isPreview && date === selection.at(-1) && selection.length > 1 &&
+            <span className="range-label" aria-hidden="true">{shortDate(selection[0])}–{shortDate(selection.at(-1))} · {selection.length}일</span>}
+        </button>;
+      })}
+    </div>;
+  }
+
   function renderWork(kind, item) {
     const parent = kind === "story" ? plan.epics.find((epic) => epic.id === item.epicId)
       : plan.stories.find((story) => story.id === item.storyId);
@@ -599,21 +620,7 @@ export default function ConnectWbsPage() {
               onClick={() => setEditor({ kind: "subtask", storyId: item.id })}><FiPlus /><span>하위 작업</span></button>}
             <span className="due">{shortDate(item.due)}</span>
           </div>
-          <div className="cells">
-            {visibleDays.map((date) => {
-              const planned = item.days.includes(date);
-              const isPreview = dragPreview?.id === item.id && selection.includes(date);
-              return <button key={date} className="day-cell" data-week-end={toDate(date).getUTCDay() === 5 || undefined} data-story={item.id} data-date={date}
-                data-preview={isPreview ? dragPreview.activate ? "add" : "remove" : undefined}
-                aria-pressed={planned} aria-label={item.name + " " + shortDate(date) + " 일정" + (item.due === date ? " · 기한" : "")}
-                onPointerDown={(event) => startPaint(event, item, date, kind)}
-                onClick={(event) => { if (event.detail === 0 || event.nativeEvent.pointerType === "touch") paint(kind, item.id, [date], !planned); }}>
-                {item.due === date && <i className="milestone" aria-hidden="true" />}
-                {isPreview && date === selection.at(-1) && selection.length > 1 &&
-                  <span className="range-label" aria-hidden="true">{shortDate(selection[0])}–{shortDate(selection.at(-1))} · {selection.length}일</span>}
-              </button>;
-            })}
-          </div>
+          {renderDays(kind, item)}
         </div>
         {!isClosed && childTasks.map((task) => renderWork("subtask", task))}
       </React.Fragment>
@@ -693,7 +700,7 @@ export default function ConnectWbsPage() {
             const epic = byPerson ? null : group.item;
             return (
               <React.Fragment key={group.id}>
-                <div className="grid-row group-row">
+                <div className={"grid-row group-row" + (epic ? " epic-row" : "")}>
                   <div className="fixed group-label" {...(epic ? dropArea("epic", epic.id) : {})}>
                     {epic && grip("epic", epic)}
                     <span className="group-main">
@@ -711,9 +718,7 @@ export default function ConnectWbsPage() {
                       onClick={() => addStory(epic.id)}><FiPlus /><span>스토리 추가</span></button>}
                     <span className="group-due">{epic?.due ? shortDate(epic.due) : ""}</span>
                   </div>
-                  <div className="group-track">
-                    {epic?.due && visibleDays.includes(epic.due) && <span className="epic-milestone" style={{ gridColumn: visibleDays.indexOf(epic.due) + 1 }} title="에픽 기한"><i /></span>}
-                  </div>
+                  {epic ? renderDays("epic", epic) : <div className="group-track" />}
                 </div>
 
                 {!isClosed && group.work.map(({ kind, item }) => renderWork(kind, item))}

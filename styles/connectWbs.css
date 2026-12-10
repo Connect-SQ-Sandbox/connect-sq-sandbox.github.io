@@ -171,6 +171,14 @@ h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spac
 .person-details { display: grid; gap: 3px; font-size: 15px; overflow-wrap: anywhere; }
 .person-details span, .people-empty { font-size: 14px; color: var(--muted); }
 .people-empty { margin: 0; padding-block: 12px; }
+.person-actions { display: flex; gap: 6px; }
+.person-actions .button { padding-inline: 10px; }
+.button.danger { color: #a22d31; }
+.button.danger:hover { background: #fff0f0; border-color: #d58f92; }
+.button.primary.danger { color: #fff; background: #a22d31; border-color: #a22d31; }
+.button.primary.danger:hover { background: #872328; border-color: #872328; }
+.person-delete-description { display: grid; gap: 6px; font-size: 15px; overflow-wrap: anywhere; }
+.person-delete-description p { margin: 0; }
 .form-error { color: #a22d31; margin: 0; font-size: 14px; }
 @media (max-width: 720px) {
   :root { --fixed: clamp(224px, 64vw, 340px); }

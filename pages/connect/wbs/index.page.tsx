@@ -780,12 +780,14 @@ export default function ConnectWbsPage() {
             onClick={() => { setAssignee(null); setPanelOpen(!panelOpen); }}>
             {panelOpen ? <LuPanelLeftClose aria-hidden="true" /> : <LuPanelLeftOpen aria-hidden="true" />}
           </button>
-          <button className="icon-button" disabled={windowDays.first === 0} onClick={() => jumpTo(addDays(firstDay, -7))} aria-label="이전 주"><FiChevronLeft /></button>
-          <button className="month" onClick={() => setEditor({ kind: "date" })} aria-label="기준일 선택">
-            {currentMonth.getUTCFullYear()}년 {currentMonth.getUTCMonth() + 1}월 <FiCalendar />
-          </button>
-          <button className="icon-button" disabled={windowDays.atEnd} onClick={() => jumpTo(addDays(firstDay, 7))} aria-label="다음 주"><FiChevronRight /></button>
-          <button className="button today" onClick={() => jumpTo(today)}>오늘</button>
+          <div className="month-nav">
+            <button className="icon-button" disabled={windowDays.first === 0} onClick={() => jumpTo(addDays(firstDay, -7))} aria-label="이전 주"><FiChevronLeft /></button>
+            <button className="month" onClick={() => setEditor({ kind: "date" })} aria-label="기준일 선택">
+              {currentMonth.getUTCFullYear()}년 {currentMonth.getUTCMonth() + 1}월 <FiCalendar />
+            </button>
+            <button className="icon-button" disabled={windowDays.atEnd} onClick={() => jumpTo(addDays(firstDay, 7))} aria-label="다음 주"><FiChevronRight /></button>
+            <button className="button today" onClick={() => jumpTo(today)}>오늘</button>
+          </div>
         </div>
         <div className="toolbar-end">
           <div className="view-switch" aria-label="보기 방식">

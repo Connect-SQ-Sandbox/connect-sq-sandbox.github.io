@@ -20,7 +20,7 @@ button svg, a svg, .group-icon svg { flex: none; width: 17px; height: 17px; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; height: var(--toolbar-height); gap: 12px; padding: 0 24px; font-size: var(--toolbar-font); }
 .toolbar button { font-size: inherit; }
 .toolbar button:disabled { opacity: .45; }
-.period-controls, .toolbar-end, .view-switch { display: flex; align-items: center; gap: 9px; }
+.period-controls, .month-nav, .toolbar-end, .view-switch { display: flex; align-items: center; gap: 9px; }
 .toolbar-end { gap: 14px; }
 .toolbar-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: inherit; }
 .button, .icon-button, .month, .view-switch button { display: inline-flex; gap: 6px; align-items: center; justify-content: center; background: #fff; color: var(--ink); white-space: nowrap; }
@@ -233,7 +233,7 @@ button svg, a svg, .group-icon svg { flex: none; width: 17px; height: 17px; }
 .form-error { color: #a22d31; margin: 0; font-size: 14px; }
 @media (max-width: 840px) {
   .toolbar { padding: 0 8px; gap: 6px; }
-  .period-controls, .toolbar-end { gap: 3px; }
+  .period-controls, .month-nav, .toolbar-end { gap: 3px; }
   .toolbar .month { padding-inline: 4px; }
   .toolbar .month svg, .view-switch button svg { display: none; }
   .toolbar-actions .button { gap: 4px; }
@@ -264,8 +264,9 @@ button svg, a svg, .group-icon svg { flex: none; width: 17px; height: 17px; }
   .person-details { display: flex; flex-wrap: wrap; }
   .person-email { flex-basis: 100%; }
   .wbs-app { --toolbar-height: 96px; --toolbar-font: 13px; }
-  .toolbar { display: grid; grid-template-rows: 44px 40px; align-content: center; gap: 4px; }
-  .period-controls { display: grid; grid-template-columns: 44px 40px minmax(0, 1fr) 40px auto; gap: 4px; }
+  .toolbar { display: grid; grid-template: 44px 40px / minmax(0, 1fr); align-content: center; gap: 4px; }
+  .period-controls, .month-nav { gap: 4px; }
+  .month-nav { margin-inline-start: auto; }
   .toolbar-end { justify-content: space-between; }
   .period-controls button { min-height: 44px; }
   .toolbar .panel-toggle { width: 44px; }
@@ -282,6 +283,7 @@ button svg, a svg, .group-icon svg { flex: none; width: 17px; height: 17px; }
     grid-template-rows: repeat(2, minmax(0, 1fr));
     background-image: none;
   }
+  .head-labels { contain: size; }
   .story-label, .group-label { height: var(--day-height); }
   .fixed > .row-grip { grid-row: 1 / -1; }
   .work-heading, .work-main { grid-column: 2 / -1; grid-row: 1; }

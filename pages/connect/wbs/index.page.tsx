@@ -7,6 +7,7 @@ import { FiCalendar, FiCheck, FiChevronDown, FiChevronLeft, FiChevronRight, FiLa
 
 const storageKey = "connect-wbs-local-v1";
 const goodocSymbol = require("../../../assets/wbs/goodoc-symbol.svg");
+const koreanNames = new Intl.Collator("ko");
 const weekBuffer = 10;
 const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
 const peopleSeed = [
@@ -64,8 +65,14 @@ function Editor({ editor, plan, onClose, onSave, onRemovePerson }) {
   const [appError, setAppError] = useState("");
   const [person, setPerson] = useState(null);
   const [personToRemove, setPersonToRemove] = useState(null);
+  const [peopleQuery, setPeopleQuery] = useState("");
   const managesPeople = editor.kind === "people";
-  const showPeople = managesPeople && !person;
+  const showPeople = managesPeople && !person && !personToRemove;
+  const peopleNeedle = searchKey(peopleQuery);
+  const visiblePeople = showPeople
+    ? plan.people.filter((entry) => matchesRosterSearch(entry, peopleNeedle))
+      .sort((a, b) => koreanNames.compare(a.name, b.name))
+    : [];
   const kind = person ? "person" : editor.kind;
   const { item = person ?? {}, epicId, storyId, personId } = editor;
   const names = { epic: "에픽", story: "스토리", subtask: "하위 작업", person: "인원" };
@@ -100,8 +107,11 @@ function Editor({ editor, plan, onClose, onSave, onRemovePerson }) {
       }
     }
     const id = item.id ?? crypto.randomUUID();
-    if (kind === "person") onSave(kind, { id, name, role: fields.role.trim() });
-    else onSave(kind, { ...fields, id, name, jira });
+    if (kind === "person") {
+      const updated = { id, name, role: fields.role.trim(), email: fields.email.trim() };
+      onSave(kind, updated);
+      if (managesPeople && !matchesRosterSearch(updated, peopleNeedle)) setPeopleQuery("");
+    } else onSave(kind, { ...fields, id, name, jira });
     if (managesPeople) returnToPeople();
   }
   return (
@@ -127,11 +137,12 @@ function Editor({ editor, plan, onClose, onSave, onRemovePerson }) {
             }}>삭제</button>
           </footer>
         </> : showPeople ? <>
-          {plan.people.length > 0 ? <ul className="people-list" aria-label="등록된 인원">
-            {plan.people.map((entry) => <li key={entry.id}>
+          {visiblePeople.length > 0 ? <ul className="people-list" aria-label="등록된 인원">
+            {visiblePeople.map((entry) => <li key={entry.id}>
               <div className="person-details">
                 <strong>{entry.name}</strong>
                 <span>{entry.role || "역할 미지정"}</span>
+                {entry.email && <span>{entry.email}</span>}
               </div>
               <div className="person-actions">
                 <button className="button" type="button" aria-label={entry.name + " 수정"}
@@ -140,8 +151,12 @@ function Editor({ editor, plan, onClose, onSave, onRemovePerson }) {
                   onClick={() => setPersonToRemove(entry)}>삭제</button>
               </div>
             </li>)}
-          </ul> : <p className="people-empty">등록된 인원이 없습니다.</p>}
-          <footer className="editor-actions">
+          </ul> : <p className="people-empty" role="status">
+            {plan.people.length ? "검색 결과가 없습니다." : "등록된 인원이 없습니다."}
+          </p>}
+          <footer className="editor-actions people-toolbar">
+            <input type="search" aria-label="인원 검색" placeholder="인원 검색" autoComplete="off"
+              value={peopleQuery} onChange={(event) => setPeopleQuery(event.target.value)} />
             <button className="button primary" type="button" autoFocus
               onClick={() => setPerson({})}><FiPlus aria-hidden="true" />인원 추가</button>
           </footer>
@@ -149,7 +164,13 @@ function Editor({ editor, plan, onClose, onSave, onRemovePerson }) {
           <label>{kind === "person" ? "이름" : "제목"}
             <input name="name" autoFocus required maxLength={120} defaultValue={item.name ?? ""} />
           </label>
-          {kind === "person" && <label>역할 <input name="role" maxLength={40} defaultValue={item.role ?? ""} /></label>}
+          {kind === "person" && <>
+            <label>역할 <input name="role" maxLength={40} defaultValue={item.role ?? ""} /></label>
+            <label>이메일 (선택)
+              <input name="email" type="email" maxLength={254} autoComplete="off"
+                defaultValue={item.email ?? ""} />
+            </label>
+          </>}
           {kind === "story" &&
             <label>상위 에픽
               <select name="epicId" required defaultValue={item.epicId ?? epicId ?? ""}>
@@ -671,6 +692,14 @@ function initialSearchKey(value) {
   }).join("");
 }
 
+function matchesPersonName(name, needle) {
+  return searchKey(name).includes(needle) || initialSearchKey(name).includes(needle);
+}
+
+function matchesRosterSearch(person, needle) {
+  return matchesPersonName(person.name, needle) || searchKey(person.email ?? "").includes(needle);
+}
+
 function AssigneePicker({ anchor, people, selectedId, onClose, onPick }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(() => selectedId ? Math.max(0, people.findIndex((person) => person.id === selectedId)) : people.length);
@@ -682,7 +711,7 @@ function AssigneePicker({ anchor, people, selectedId, onClose, onPick }) {
   const listId = React.useId();
   const needle = searchKey(query);
   const candidates = [...people, { id: "", name: "미배정" }].filter((person) =>
-    searchKey(person.name).includes(needle) || initialSearchKey(person.name).includes(needle));
+    matchesPersonName(person.name, needle));
 
   useLayoutEffect(() => {
     function placePanel() {

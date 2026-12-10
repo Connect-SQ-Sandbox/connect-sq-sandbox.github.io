@@ -160,6 +160,7 @@ h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spac
 .editor { border: 1px solid #dcdaef; border-radius: 15px; width: min(450px, calc(100% - 30px)); padding: 0; box-shadow: 0 20px 70px #221a4d44; }
 .editor::backdrop { background: #17142d55; }
 .editor form, .editor-content { padding: 21px; display: grid; gap: 12px; }
+.editor-content { grid-template-columns: minmax(0, 1fr); }
 .editor .editor-fields { padding: 0; }
 .editor-heading { display: flex; align-items: center; justify-content: space-between; }
 .editor h2 { font-size: 23px; margin: 0; }
@@ -171,6 +172,9 @@ h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spac
 .person-details { display: grid; gap: 3px; font-size: 15px; overflow-wrap: anywhere; }
 .person-details span, .people-empty { font-size: 14px; color: var(--muted); }
 .people-empty { margin: 0; padding-block: 12px; }
+.people-toolbar { justify-content: space-between; }
+.people-toolbar input { flex: 1 1 0; min-width: 0; width: auto; max-width: 230px; font-size: 16px; }
+.people-toolbar .button { flex: none; }
 .person-actions { display: flex; gap: 6px; }
 .person-actions .button { padding-inline: 10px; }
 .button.danger { color: #a22d31; }

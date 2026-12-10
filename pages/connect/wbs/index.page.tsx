@@ -1,5 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { LuGripVertical } from "react-icons/lu";
+import { itemList, moveItem, resolveDrop, siblingDrop } from "./hierarchy.mjs";
 import { FiCalendar, FiCheck, FiChevronDown, FiChevronLeft, FiChevronRight, FiGrid, FiLayers, FiLink, FiPlus, FiSearch, FiUsers, FiX } from "react-icons/fi";
 
 const storageKey = "connect-wbs-local-v1";
@@ -52,11 +54,17 @@ const seed = {
   ].map(([id, epicId, personId, name, due, start, count]) => ({
     id, epicId, personId, name, due, jira: "", days: workdays(start, count),
   })),
+  subtasks: [
+    { id: "t1", storyId: "s2", personId: "dev", name: "입력 폼 문구 적용", due: "2026-12-18", jira: "", days: ["2026-12-17", "2026-12-18"] },
+    { id: "t2", storyId: "s2", personId: "qa", name: "예약 화면 확인", due: "2026-12-21", jira: "", days: ["2026-12-21"] },
+  ],
 };
 function loadPlan() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (saved && Array.isArray(saved.people) && Array.isArray(saved.epics) && Array.isArray(saved.stories)) return saved;
+    if (saved && Array.isArray(saved.people) && Array.isArray(saved.epics) && Array.isArray(saved.stories)) {
+      return { ...saved, subtasks: Array.isArray(saved.subtasks) ? saved.subtasks : [] };
+    }
   } catch {}
   return seed;
 }
@@ -64,8 +72,8 @@ function loadPlan() {
 function Editor({ editor, plan, onClose, onSave }) {
   const dialogRef = useRef(null);
   const [appError, setAppError] = useState("");
-  const { kind, item = {}, epicId, personId } = editor;
-  const names = { epic: "에픽", story: "스토리", person: "사람" };
+  const { kind, item = {}, epicId, storyId, personId } = editor;
+  const names = { epic: "에픽", story: "스토리", subtask: "하위 작업", person: "사람" };
   const title = names[kind] + (item.id ? " 수정" : " 추가");
   useEffect(() => { dialogRef.current.showModal(); }, []);
   function submit(event) {
@@ -97,20 +105,29 @@ function Editor({ editor, plan, onClose, onSave }) {
           <input name="name" autoFocus required maxLength={120} defaultValue={item.name ?? ""} />
         </label>
         {kind === "person" && <label>역할 <input name="role" maxLength={40} defaultValue={item.role ?? ""} /></label>}
-        {kind === "story" && <>
+        {kind === "story" &&
           <label>상위 에픽
             <select name="epicId" required defaultValue={item.epicId ?? epicId ?? ""}>
               <option value="" disabled>에픽 선택</option>
               {plan.epics.map((epic) => <option key={epic.id} value={epic.id}>{epic.name}</option>)}
             </select>
-          </label>
+          </label>}
+        {kind === "subtask" &&
+          <label>상위 스토리
+            <select name="storyId" required defaultValue={item.storyId ?? storyId ?? ""}>
+              {plan.epics.map((epic) => <optgroup key={epic.id} label={epic.name}>
+                {plan.stories.filter((story) => story.epicId === epic.id).map((story) =>
+                  <option key={story.id} value={story.id}>{story.name}</option>)}
+              </optgroup>)}
+            </select>
+          </label>}
+        {(kind === "story" || kind === "subtask") &&
           <label>담당자
             <select name="personId" defaultValue={item.personId ?? personId ?? ""}>
               <option value="">미배정</option>
               {plan.people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
             </select>
-          </label>
-        </>}
+          </label>}
         {kind !== "person" && <>
           <label>기한 <input name="due" type="date" defaultValue={item.due ?? ""} /></label>
           <label>Jira 링크 <input name="jira" type="url" placeholder="https://…" defaultValue={item.jira ?? ""} /></label>
@@ -133,11 +150,13 @@ export default function ConnectWbsPage() {
   const [assignee, setAssignee] = useState(null);
   const [collapsed, setCollapsed] = useState(new Set());
   const [dragPreview, setDragPreview] = useState(null);
+  const [dropPreview, setDropPreview] = useState(null);
   const [notice, setNotice] = useState("");
   const [saveError, setSaveError] = useState(false);
   const viewport = useRef(null);
   const grid = useRef(null);
   const drag = useRef(null);
+  const rowDrag = useRef(null);
   const visibleDays = workdays(start, 20);
   const dateWidth = "var(--day)";
   const byPerson = view === "person";
@@ -149,15 +168,16 @@ export default function ConnectWbsPage() {
   useLayoutEffect(() => { viewport.current.scrollLeft = 0; }, [start]);
 
   function save(kind, item) {
-    const key = { epic: "epics", story: "stories", person: "people" }[kind];
+    const key = itemList[kind];
     setPlan((current) => {
       const previous = current[key].find((entry) => entry.id === item.id);
-      const updated = { ...(kind === "story" ? { days: [] } : {}), ...previous, ...item };
+      const updated = { ...(kind === "story" || kind === "subtask" ? { days: [] } : {}), ...previous, ...item };
       return { ...current, [key]: previous ? current[key].map((entry) => entry.id === item.id ? updated : entry) : [...current[key], updated] };
     });
     setCollapsed((current) => {
       const next = new Set(current);
-      next.delete("epic:" + item.epicId);
+      next.delete("epic:" + (item.epicId ?? plan.stories.find((story) => story.id === item.storyId)?.epicId));
+      next.delete("story:" + item.storyId);
       next.delete("person:" + (item.personId || "unassigned"));
       return next;
     });
@@ -174,10 +194,10 @@ export default function ConnectWbsPage() {
     });
   }
 
-  function assignStory(storyId, personId) {
+  function assignWork(kind, id, personId) {
     setPlan((current) => ({
       ...current,
-      stories: current.stories.map((story) => story.id === storyId ? { ...story, personId } : story),
+      [itemList[kind]]: current[itemList[kind]].map((item) => item.id === id ? { ...item, personId } : item),
     }));
     setCollapsed((current) => {
       const id = "person:" + (personId || "unassigned");
@@ -189,10 +209,10 @@ export default function ConnectWbsPage() {
     setNotice((plan.people.find((person) => person.id === personId)?.name ?? "미배정") + "으로 담당자 변경");
   }
 
-  function paint(id, days, activate) {
+  function paint(kind, id, days, activate) {
     setPlan((current) => ({
       ...current,
-      stories: current.stories.map((story) => {
+      [itemList[kind]]: current[itemList[kind]].map((story) => {
         if (story.id !== id) return story;
         const next = new Set(story.days);
         for (const day of days) activate ? next.add(day) : next.delete(day);
@@ -204,12 +224,12 @@ export default function ConnectWbsPage() {
   function previewRange(from, to) {
     return visibleDays.slice(Math.min(from, to), Math.max(from, to) + 1);
   }
-  function startPaint(event, story, index) {
+  function startPaint(event, story, index, kind) {
     if (event.button !== 0 || !event.isPrimary) return;
     if (event.pointerType === "touch") return;
     event.preventDefault();
     event.currentTarget.focus({ preventScroll: true });
-    const active = { id: story.id, from: index, to: index, activate: !story.days.includes(visibleDays[index]), pointerId: event.pointerId };
+    const active = { id: story.id, kind, from: index, to: index, activate: !story.days.includes(visibleDays[index]), pointerId: event.pointerId };
     drag.current = active;
     grid.current.setPointerCapture(event.pointerId);
     setDragPreview(active);
@@ -232,8 +252,76 @@ export default function ConnectWbsPage() {
     if (grid.current.hasPointerCapture(active.pointerId)) grid.current.releasePointerCapture(active.pointerId);
     if (!commit) return;
     const range = previewRange(active.from, active.to);
-    paint(active.id, range, active.activate);
+    paint(active.kind, active.id, range, active.activate);
     setNotice(shortDate(range[0]) + (range.length > 1 ? "–" + shortDate(range.at(-1)) : "") + " 일정 " + (active.activate ? "설정" : "해제"));
+  }
+
+  function applyRowMove(source, drop) {
+    if (!drop) return;
+    setPlan((current) => moveItem(current, source, drop));
+    if (drop.parentId) {
+      setCollapsed((current) => {
+        const next = new Set(current);
+        if (source.kind === "story") next.delete("epic:" + drop.parentId);
+        if (source.kind === "subtask") {
+          next.delete("story:" + drop.parentId);
+          next.delete("epic:" + plan.stories.find((story) => story.id === drop.parentId)?.epicId);
+        }
+        return next;
+      });
+    }
+    setNotice("업무 위치를 변경했습니다.");
+  }
+
+  function startRowDrag(event, source) {
+    if (!event.isPrimary || event.button !== 0 || drag.current) return;
+    event.preventDefault();
+    event.currentTarget.focus({ preventScroll: true });
+    rowDrag.current = { source, pointerId: event.pointerId, startY: event.clientY, drop: null };
+    grid.current.setPointerCapture(event.pointerId);
+  }
+
+  function moveRowDrag(event) {
+    const active = rowDrag.current;
+    if (!active || event.pointerId !== active.pointerId) return;
+    if (!active.started && Math.abs(event.clientY - active.startY) < 4) return;
+    active.started = true;
+    const bounds = viewport.current.getBoundingClientRect();
+    if (event.clientY > bounds.bottom - 28) viewport.current.scrollTop += 14;
+    if (event.clientY < bounds.top + 28) viewport.current.scrollTop -= 14;
+    const row = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-drop-id]");
+    const rect = row?.getBoundingClientRect();
+    const target = row ? { kind: row.dataset.dropKind, id: row.dataset.dropId } : null;
+    active.drop = target ? resolveDrop(plan, active.source, target, (event.clientY - rect.top) / rect.height) : null;
+    setDropPreview(active.drop);
+  }
+
+  function endRowDrag(event, commit) {
+    const active = rowDrag.current;
+    if (!active || (event.pointerId != null && active.pointerId !== event.pointerId)) return;
+    rowDrag.current = null;
+    setDropPreview(null);
+    if (grid.current.hasPointerCapture(active.pointerId)) grid.current.releasePointerCapture(active.pointerId);
+    if (commit && active.started) applyRowMove(active.source, active.drop);
+  }
+
+  function dropArea(kind, id) {
+    return byPerson ? {} : {
+      "data-drop-kind": kind, "data-drop-id": id,
+      "data-drop-state": dropPreview?.target.kind === kind && dropPreview.target.id === id ? dropPreview.position : undefined,
+    };
+  }
+
+  function grip(kind, item) {
+    const source = { kind, id: item.id };
+    return <button className="row-grip" type="button" aria-label={item.name + " 위치 이동"}
+      title="드래그하여 이동 · 방향키로 순서 변경"
+      onPointerDown={(event) => startRowDrag(event, source)}
+      onKeyDown={(event) => {
+        if (!["ArrowUp", "ArrowDown"].includes(event.key)) return;
+        event.preventDefault();
+        applyRowMove(source, siblingDrop(plan, source, event.key === "ArrowUp" ? -1 : 1));
+      }}><LuGripVertical aria-hidden="true" /></button>;
   }
 
   function moveMonth(amount) {
@@ -250,15 +338,72 @@ export default function ConnectWbsPage() {
     setEditor({ kind: "story", epicId, personId });
   }
 
+  const workForPeople = plan.epics.flatMap((epic) =>
+    plan.stories.filter((story) => story.epicId === epic.id).flatMap((story) => [
+      { kind: "story", item: story },
+      ...plan.subtasks.filter((task) => task.storyId === story.id).map((item) => ({ kind: "subtask", item })),
+    ]));
   const groups = byPerson
-    ? [...plan.people, ...(plan.stories.some((story) => !story.personId) ? [{ id: "", name: "미배정", role: "" }] : [])]
+    ? [...plan.people, ...(workForPeople.some(({ item }) => !item.personId) ? [{ id: "", name: "미배정", role: "" }] : [])]
       .map((person) => ({ id: "person:" + (person.id || "unassigned"), title: person.name, badge: person.role,
-        item: person, stories: plan.stories.filter((story) => story.personId === person.id) }))
+        item: person, work: workForPeople.filter(({ item }) => item.personId === person.id) }))
     : plan.epics.map((epic) => ({ id: "epic:" + epic.id, title: epic.name, item: epic,
-      stories: plan.stories.filter((story) => story.epicId === epic.id) }));
+      work: plan.stories.filter((story) => story.epicId === epic.id).map((item) => ({ kind: "story", item })) }));
   const currentMonth = toDate(addDays(start, 3));
   const weekGroups = Array.from({ length: visibleDays.length / 5 }, (_, index) => visibleDays[index * 5]);
   const selection = dragPreview ? previewRange(dragPreview.from, dragPreview.to) : [];
+
+  function renderWork(kind, item) {
+    const person = plan.people.find((candidate) => candidate.id === item.personId);
+    const parent = kind === "story" ? plan.epics.find((epic) => epic.id === item.epicId)
+      : plan.stories.find((story) => story.id === item.storyId);
+    const childTasks = kind === "story" && !byPerson ? plan.subtasks.filter((task) => task.storyId === item.id) : [];
+    const isClosed = collapsed.has("story:" + item.id);
+    return (
+      <React.Fragment key={item.id}>
+        <div className={"grid-row story-row " + (kind === "subtask" ? "subtask-row" : "")}>
+          <div className="fixed story-label" {...dropArea(kind, item.id)}>
+            <button className="owner owner-button"
+              aria-label={item.name + " 담당자 변경 · " + (person?.name ?? "미배정")}
+              aria-haspopup="listbox" aria-expanded={assignee?.id === item.id}
+              onClick={(event) => setAssignee({ kind, id: item.id, anchor: event.currentTarget })}>
+              <span>{person?.name ?? "미배정"}</span><FiChevronDown aria-hidden="true" />
+            </button>
+            <span className="story-main">
+              {!byPerson && grip(kind, item)}
+              {childTasks.length > 0 && <button className="row-toggle" onClick={() => toggleGroup("story:" + item.id)}
+                aria-expanded={!isClosed} aria-label={item.name + (isClosed ? " 하위 작업 펼치기" : " 하위 작업 접기")}>
+                {isClosed ? <FiChevronRight /> : <FiChevronDown />}
+              </button>}
+              {item.jira && <a className="jira" href={item.jira} target="_blank" rel="noreferrer" aria-label={item.name + " Jira"}><FiLink /></a>}
+              <button className="text-button story-title" title={item.name} onClick={() => setEditor({ kind, item })}>{item.name}</button>
+              {byPerson && <small title={parent?.name}>{parent?.name}</small>}
+              {!byPerson && kind === "story" && <button className="row-add text-button" type="button"
+                aria-label={item.name + " 하위 작업 추가"} title="하위 작업 추가"
+                onClick={() => setEditor({ kind: "subtask", storyId: item.id })}><FiPlus /><span>하위 작업</span></button>}
+            </span>
+            <span className="due">{shortDate(item.due)}</span>
+          </div>
+          <div className="cells">
+            {visibleDays.map((date, index) => {
+              const planned = item.days.includes(date);
+              const isPreview = dragPreview?.id === item.id && selection.includes(date);
+              return <button key={date} className="day-cell" data-day-index={index} data-story={item.id} data-date={date}
+                data-preview={isPreview ? dragPreview.activate ? "add" : "remove" : undefined}
+                aria-pressed={planned} aria-label={item.name + " " + shortDate(date) + " 일정" + (item.due === date ? " · 기한" : "")}
+                onPointerDown={(event) => startPaint(event, item, index, kind)}
+                onClick={(event) => { if (event.detail === 0 || event.nativeEvent.pointerType === "touch") paint(kind, item.id, [date], !planned); }}>
+                {item.due === date && <i className="milestone" aria-hidden="true" />}
+                {isPreview && index === Math.max(dragPreview.from, dragPreview.to) && selection.length > 1 &&
+                  <span className="range-label" aria-hidden="true">{shortDate(selection[0])}–{shortDate(selection.at(-1))} · {selection.length}일</span>}
+              </button>;
+            })}
+          </div>
+        </div>
+        {!isClosed && childTasks.map((task) => renderWork("subtask", task))}
+      </React.Fragment>
+    );
+  }
 
   return (
     <main className="wbs-app">
@@ -287,10 +432,14 @@ export default function ConnectWbsPage() {
       </div>
 
       <div className="timeline-viewport" ref={viewport} tabIndex={0} aria-label="업무 일정, 평일">
-        <div className="grid" ref={grid} onPointerMove={movePaint}
-          onPointerUp={(event) => endPaint(event, true)} onPointerCancel={(event) => endPaint(event, false)}
-          onLostPointerCapture={(event) => endPaint(event, false)}
-          onKeyDown={(event) => { if (event.key === "Escape" && drag.current) endPaint(event, false); }}
+        <div className="grid" ref={grid}
+          onPointerMove={(event) => { movePaint(event); moveRowDrag(event); }}
+          onPointerUp={(event) => { endPaint(event, true); endRowDrag(event, true); }}
+          onPointerCancel={(event) => { endPaint(event, false); endRowDrag(event, false); }}
+          onLostPointerCapture={(event) => { endPaint(event, false); endRowDrag(event, false); }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") { endPaint(event, false); endRowDrag(event, false); }
+          }}
           style={{ "--date-columns": `repeat(${visibleDays.length}, ${dateWidth})` }}>
           <div className="grid-row grid-head">
             <div className="fixed head-labels">
@@ -317,7 +466,8 @@ export default function ConnectWbsPage() {
             return (
               <React.Fragment key={group.id}>
                 <div className="grid-row group-row">
-                  <div className="fixed group-label">
+                  <div className="fixed group-label" {...(epic ? dropArea("epic", epic.id) : {})}>
+                    {epic && grip("epic", epic)}
                     <button className="icon-button plain toggle" onClick={() => toggleGroup(group.id)} aria-expanded={!isClosed} aria-label={group.title + (isClosed ? " 펼치기" : " 접기")}>
                       {isClosed ? <FiChevronRight /> : <FiChevronDown />}
                     </button>
@@ -334,43 +484,7 @@ export default function ConnectWbsPage() {
                   </div>
                 </div>
 
-                {!isClosed && group.stories.map((story) => {
-                  const person = plan.people.find((item) => item.id === story.personId);
-                  const parent = plan.epics.find((item) => item.id === story.epicId);
-                  return (
-                    <div className="grid-row story-row" key={story.id}>
-                      <div className="fixed story-label">
-                        <button className="owner owner-button"
-                          aria-label={story.name + " 담당자 변경 · " + (person?.name ?? "미배정")}
-                          aria-haspopup="listbox" aria-expanded={assignee?.storyId === story.id}
-                          onClick={(event) => setAssignee({ storyId: story.id, anchor: event.currentTarget })}>
-                          <span>{person?.name ?? "미배정"}</span><FiChevronDown aria-hidden="true" />
-                        </button>
-                        <span className="story-main">
-                          {story.jira && <a className="jira" href={story.jira} target="_blank" rel="noreferrer" aria-label={story.name + " Jira"}><FiLink /></a>}
-                          <button className="text-button story-title" title={story.name} onClick={() => setEditor({ kind: "story", item: story })}>{story.name}</button>
-                          {byPerson && <small title={parent?.name}>{parent?.name}</small>}
-                        </span>
-                        <span className="due">{shortDate(story.due)}</span>
-                      </div>
-                      <div className="cells">
-                        {visibleDays.map((date, index) => {
-                          const planned = story.days.includes(date);
-                          const isPreview = dragPreview?.id === story.id && selection.includes(date);
-                          return <button key={date} className="day-cell" data-day-index={index} data-story={story.id} data-date={date}
-                            data-preview={isPreview ? dragPreview.activate ? "add" : "remove" : undefined}
-                            aria-pressed={planned} aria-label={story.name + " " + shortDate(date) + " 일정" + (story.due === date ? " · 기한" : "")}
-                            onPointerDown={(event) => startPaint(event, story, index)}
-                            onClick={(event) => { if (event.detail === 0 || event.nativeEvent.pointerType === "touch") paint(story.id, [date], !planned); }}>
-                            {story.due === date && <i className="milestone" aria-hidden="true" />}
-                            {isPreview && index === Math.max(dragPreview.from, dragPreview.to) && selection.length > 1 &&
-                              <span className="range-label" aria-hidden="true">{shortDate(selection[0])}–{shortDate(selection.at(-1))} · {selection.length}일</span>}
-                          </button>;
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
+                {!isClosed && group.work.map(({ kind, item }) => renderWork(kind, item))}
                 {byPerson && !isClosed && <div className="grid-row add-row">
                   <div className="fixed add-label">
                     <button className="text-button add-action" onClick={() => addStory(undefined, group.item.id)}>
@@ -387,7 +501,8 @@ export default function ConnectWbsPage() {
 
       <footer className="screen-footer">
         <span><span className="legend-cell" /> 클릭해서 켜기·끄기</span>
-        <span>드래그해서 여러 날 선택</span>
+        <span>날짜 칸을 드래그해 여러 날 선택</span>
+        {!byPerson && <span>업무 옆 손잡이를 끌어 순서·소속 변경</span>}
         <span><i className="milestone" aria-hidden="true" /> 기한</span>
         <span className="status" role="status">{saveError ? "브라우저 저장을 사용할 수 없습니다." : notice}</span>
       </footer>
@@ -396,11 +511,11 @@ export default function ConnectWbsPage() {
         setStart(monday(date)); setEditor(null);
       }} moveMonth={moveMonth} />}
       {editor && editor.kind !== "date" && <Editor editor={editor} plan={plan} onClose={() => setEditor(null)} onSave={save} />}
-      {assignee && <AssigneePicker key={assignee.storyId}
+      {assignee && <AssigneePicker key={assignee.id}
         anchor={assignee.anchor} people={plan.people}
-        selectedId={plan.stories.find((story) => story.id === assignee.storyId)?.personId}
+        selectedId={plan[itemList[assignee.kind]].find((item) => item.id === assignee.id)?.personId}
         onClose={() => setAssignee(null)}
-        onPick={(id) => { assignStory(assignee.storyId, id); setAssignee(null); }} />}
+        onPick={(id) => { assignWork(assignee.kind, assignee.id, id); setAssignee(null); }} />}
     </main>
   );
 }

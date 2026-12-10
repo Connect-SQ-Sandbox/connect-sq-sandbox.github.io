@@ -15,6 +15,11 @@
     .brand-name { font-weight:600; font-size:15px; color:var(--gray70); }
     h1 { font-size:30px; line-height:1.3; margin:0 0 8px; letter-spacing:-0.01em; }
     .sub { font-size:15px; line-height:1.6; color:var(--gray70); margin:0 0 36px; }
+    .schedule-entry { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:0 0 28px; padding:16px 18px; border:1px solid var(--gray40); border-radius:14px; background:#fff; color:var(--gray100); text-decoration:none; }
+    .schedule-entry:hover, .schedule-entry:focus-visible { border-color:var(--blue); }
+    .schedule-entry strong { display:block; font-size:17px; }
+    .schedule-entry small { display:block; margin-top:4px; color:var(--gray70); font-size:14px; line-height:1.5; }
+    .schedule-entry .card-go { white-space:nowrap; }
     .chips { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; }
     .chip { appearance:none; border:1px solid var(--gray40); background:#fff; color:var(--gray70); font:inherit; font-size:14px; font-weight:600; padding:8px 14px; border-radius:999px; cursor:pointer; transition:background .15s, color .15s, border-color .15s; }
     .chip:hover { border-color:var(--gray70); }
@@ -72,6 +77,13 @@
     </div>
     <h1>플랫폼 커넥트 스쿼드 프로토타입</h1>
     <p class="sub">커넥트 스쿼드에서 진행하는 프로토타입을 확인하실 수 있습니다.</p>
+
+    <nav aria-label="일정">
+      <a class="schedule-entry" href="out/connect-wbs.html">
+        <span><strong>일정</strong><small>에픽·스토리와 담당자별 일정을 관리하는 커넥트 WBS</small></span>
+        <span class="card-go">일정 열기 →</span>
+      </a>
+    </nav>
 
     <h2 class="year-filter-title" id="year-filter-title">작업 타겟 연도</h2>
     <div class="chips" id="year-filters" role="group" aria-labelledby="year-filter-title"></div>

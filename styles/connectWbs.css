@@ -14,8 +14,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 button:disabled { cursor: default; }
 button svg, a svg, .group-icon svg { flex: none; width: 17px; height: 17px; }
 .wbs-app { width: 100%; --brand-height: 64px; --toolbar-height: 64px; }
-.brand-bar { --brand-logo-size: 44px; display: flex; align-items: center; gap: 12px; height: var(--brand-height); padding: 0 24px; border-bottom: 1px solid var(--line); background: var(--page-bg); }
-.app-icon { display: block; width: var(--brand-logo-size); height: var(--brand-logo-size); object-fit: contain; flex: none; }
+.brand-bar { --brand-logo-size: 28px; display: flex; align-items: center; gap: 8px; height: var(--brand-height); padding: 0 24px; border-bottom: 1px solid var(--line); background: var(--page-bg); }
+.app-icon { display: block; width: auto; height: var(--brand-logo-size); object-fit: contain; flex: none; }
 .brand-bar h1 { margin: 0; font-size: var(--brand-logo-size); line-height: 1.2; font-weight: 800; letter-spacing: -.045em; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; height: var(--toolbar-height); gap: 12px; padding: 0 24px; font-size: var(--toolbar-font); }
 .toolbar button { font-size: inherit; }
@@ -169,6 +169,9 @@ button svg, a svg, .group-icon svg { flex: none; width: 17px; height: 17px; }
 .empty { color: var(--muted); }
 .screen-footer { display: flex; flex-wrap: wrap; gap: 8px 17px; align-items: center; padding: 12px 23px 16px; color: #515469; font-size: 13px; }
 .screen-footer > span { display: inline-flex; align-items: center; gap: 7px; }
+@media (hover: none), (pointer: coarse) {
+  .screen-footer > .schedule-range-legend { display: none; }
+}
 .legend-cell { width: 15px; height: 12px; border: 1px solid #a5cefc; border-radius: 2px; background: #d5e9ff; }
 .screen-footer .milestone { width: 8px; height: 8px; margin: 0 2px; }
 .status { margin-left: auto; color: var(--accent); }
@@ -226,7 +229,7 @@ button svg, a svg, .group-icon svg { flex: none; width: 17px; height: 17px; }
 }
 @media (max-width: 720px) {
   :root { --fixed: clamp(224px, 64vw, 340px); }
-  .brand-bar { --brand-logo-size: 40px; padding: 0 14px; }
+  .brand-bar { padding: 0 14px; }
   .button, .icon-button { min-height: 36px; }
   .grid { --grip-inset: 5px; --grip-width: 14px; --assignee-width: 58px; --due-width: 40px; }
   .assignee-heading, .owner { padding-left: 4px; }
@@ -245,13 +248,39 @@ button svg, a svg, .group-icon svg { flex: none; width: 17px; height: 17px; }
   .people-dialog .editor-content { padding: 10px 12px; }
   .person-details { display: flex; flex-wrap: wrap; }
   .person-email { flex-basis: 100%; }
-  .wbs-app { --toolbar-height: 104px; }
-  .toolbar { display: grid; grid-template-rows: repeat(2, 44px); align-content: center; gap: 4px; }
-  .period-controls { display: grid; grid-template-columns: 44px 44px minmax(0, 1fr) 44px auto; gap: 4px; }
+  .wbs-app { --toolbar-height: 96px; --toolbar-font: 13px; }
+  .toolbar { display: grid; grid-template-rows: 44px 40px; align-content: center; gap: 4px; }
+  .period-controls { display: grid; grid-template-columns: 44px 40px minmax(0, 1fr) 40px auto; gap: 4px; }
   .toolbar-end { justify-content: space-between; }
-  .toolbar button { min-height: 44px; }
-  .toolbar .icon-button { width: 44px; }
+  .period-controls button { min-height: 44px; }
+  .toolbar .panel-toggle { width: 44px; }
+  .toolbar-actions .button { min-height: 38px; }
   .view-switch { padding: 2px; }
-  .view-switch button { min-height: 40px; }
+  .view-switch button { min-height: 34px; padding-block: 4px; }
   .date-actions { flex-wrap: wrap; }
+}
+@media (max-width: 480px) {
+  :root { --fixed: clamp(170px, 55vw, 220px); }
+  .timeline-viewport { min-height: 140px; }
+  .head-labels, .story-label, .group-label {
+    grid-template-columns: calc(var(--grip-inset) + var(--grip-width)) minmax(0, 1fr) var(--due-width);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    background-image: none;
+  }
+  .story-label, .group-label { height: var(--day-height); }
+  .fixed > .row-grip { grid-row: 1 / -1; }
+  .work-heading, .work-main { grid-column: 2 / -1; grid-row: 1; }
+  .assignee-heading, .owner { grid-column: 2; grid-row: 2; }
+  .due { grid-column: 3; grid-row: 2; }
+  .assignee-heading, .owner, .due { font-size: 12.5px; }
+  .owner-button { justify-content: flex-start; padding-block: 0; }
+  .row-toggle { height: 22px; }
+  .fixed:has(> .row-add) .work-main { padding-inline-end: 32px; }
+  .row-add { inset-inline-end: 4px; inset-block-start: 2px; transform: none; min-height: 20px; padding: 2px 4px; }
+  .row-add span { display: none; }
+  .week-labels { height: 32px; }
+  .week-labels > div { display: flex; padding: 0; overflow: visible; }
+  .week-caption { position: sticky; left: var(--fixed); display: grid; align-content: center; width: var(--day); max-width: 100%; padding-inline: 2px; line-height: 1.15; font-size: 11px; overflow: hidden; }
+  .week-separator { display: none; }
+  .dates > div { height: 34px; font-size: 12.5px; }
 }

@@ -674,7 +674,7 @@ export default function ConnectWbsPage() {
     <main className="wbs-app">
       {createPortal(<link rel="icon" type="image/svg+xml" href={goodocSymbol} />, document.head)}
       <header className="brand-bar">
-        <img className="app-icon" src={goodocSymbol} alt="" width="44" height="44" />
+        <img className="app-icon" src={goodocSymbol} alt="" width="15" height="28" />
         <h1>굿WBS</h1>
       </header>
       <div className="toolbar">
@@ -731,7 +731,12 @@ export default function ConnectWbsPage() {
               <div className="week-labels">
                 {weeks.map(({ start, index, span }) => {
                   const label = weekLabel(start);
-                  return <div key={start} title={label} style={{ gridColumn: (index + 1) + " / span " + span }}>{label}</div>;
+                  const [monthWeek, yearWeek] = label.split(" · ");
+                  return <div key={start} title={label} style={{ gridColumn: (index + 1) + " / span " + span }}>
+                    <span className="week-caption">
+                      <span>{monthWeek}</span><span className="week-separator"> · </span><span>{yearWeek}</span>
+                    </span>
+                  </div>;
                 })}
               </div>
               <div className="dates">
@@ -779,7 +784,7 @@ export default function ConnectWbsPage() {
       {dayTooltip && <DayTooltip {...dayTooltip} />}
       <footer className="screen-footer">
         <span><span className="legend-cell" /> 클릭해서 켜기·끄기</span>
-        <span>날짜 칸을 드래그해 여러 날 선택</span>
+        <span className="schedule-range-legend">날짜 칸을 드래그해 여러 날 선택</span>
         {!byPerson && <span>맨 왼쪽 손잡이를 끌어 순서·소속 변경</span>}
         <span><i className="milestone" aria-hidden="true" /> 기한</span>
         <span className="status" role="status">{saveError ? "브라우저 저장을 사용할 수 없습니다." : notice}</span>

@@ -61,10 +61,25 @@ function loadPlan() {
 function Editor({ editor, plan, onClose, onSave }) {
   const dialogRef = useRef(null);
   const [appError, setAppError] = useState("");
-  const { kind, item = {}, epicId, storyId, personId } = editor;
-  const names = { epic: "에픽", story: "스토리", subtask: "하위 작업", person: "사람" };
-  const title = names[kind] + (item.id ? " 수정" : " 추가");
+  const [person, setPerson] = useState(null);
+  const managesPeople = editor.kind === "people";
+  const showPeople = managesPeople && !person;
+  const kind = person ? "person" : editor.kind;
+  const { item = person ?? {}, epicId, storyId, personId } = editor;
+  const names = { epic: "에픽", story: "스토리", subtask: "하위 작업", person: "인원" };
+  const title = showPeople ? "인원 관리" : names[kind] + (item.id ? " 수정" : " 추가");
   useEffect(() => { dialogRef.current.showModal(); }, []);
+
+  function returnToPeople() {
+    setAppError("");
+    setPerson(null);
+  }
+
+  function cancelEdit() {
+    if (managesPeople && person) returnToPeople();
+    else onClose();
+  }
+
   function submit(event) {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(event.currentTarget));
@@ -80,53 +95,74 @@ function Editor({ editor, plan, onClose, onSave }) {
         return;
       }
     }
-    onSave(kind, { ...fields, name, jira, id: item.id ?? crypto.randomUUID() });
+    const id = item.id ?? crypto.randomUUID();
+    if (kind === "person") onSave(kind, { id, name, role: fields.role.trim() });
+    else onSave(kind, { ...fields, id, name, jira });
+    if (managesPeople) returnToPeople();
   }
   return (
-    <dialog className="editor" ref={dialogRef} aria-labelledby="editor-title" onCancel={onClose}
+    <dialog className="editor" ref={dialogRef} aria-labelledby="editor-title"
+      onCancel={(event) => { event.preventDefault(); cancelEdit(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <form onSubmit={submit}>
+      <div className="editor-content">
         <header className="editor-heading">
           <h2 id="editor-title">{title}</h2>
           <button className="icon-button plain" type="button" onClick={onClose} aria-label="닫기"><FiX /></button>
         </header>
-        <label>{kind === "person" ? "이름" : "제목"}
-          <input name="name" autoFocus required maxLength={120} defaultValue={item.name ?? ""} />
-        </label>
-        {kind === "person" && <label>역할 <input name="role" maxLength={40} defaultValue={item.role ?? ""} /></label>}
-        {kind === "story" &&
-          <label>상위 에픽
-            <select name="epicId" required defaultValue={item.epicId ?? epicId ?? ""}>
-              <option value="" disabled>에픽 선택</option>
-              {plan.epics.map((epic) => <option key={epic.id} value={epic.id}>{epic.name}</option>)}
-            </select>
-          </label>}
-        {kind === "subtask" &&
-          <label>상위 스토리
-            <select name="storyId" required defaultValue={item.storyId ?? storyId ?? ""}>
-              {plan.epics.map((epic) => <optgroup key={epic.id} label={epic.name}>
-                {plan.stories.filter((story) => story.epicId === epic.id).map((story) =>
-                  <option key={story.id} value={story.id}>{story.name}</option>)}
-              </optgroup>)}
-            </select>
-          </label>}
-        {kind !== "person" &&
-          <label>담당자
-            <select name="personId" defaultValue={item.personId ?? personId ?? ""}>
-              <option value="">미배정</option>
-              {plan.people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
-            </select>
-          </label>}
-        {kind !== "person" && <>
-          <label>기한 <input name="due" type="date" defaultValue={item.due ?? ""} /></label>
-          <label>Jira 링크 <input name="jira" type="url" placeholder="https://…" defaultValue={item.jira ?? ""} /></label>
-        </>}
-        {appError && <p className="form-error" role="alert">{appError}</p>}
-        <footer className="editor-actions">
-          <button className="button" type="button" onClick={onClose}>취소</button>
-          <button className="button primary" type="submit">{item.id ? "저장" : "추가"}</button>
-        </footer>
-      </form>
+        {showPeople ? <>
+          {plan.people.length > 0 ? <ul className="people-list" aria-label="등록된 인원">
+            {plan.people.map((entry) => <li key={entry.id}>
+              <div className="person-details">
+                <strong>{entry.name}</strong>
+                <span>{entry.role || "역할 미지정"}</span>
+              </div>
+              <button className="button" type="button" aria-label={entry.name + " 수정"}
+                onClick={() => setPerson(entry)}>수정</button>
+            </li>)}
+          </ul> : <p className="people-empty">등록된 인원이 없습니다.</p>}
+          <footer className="editor-actions">
+            <button className="button primary" type="button" autoFocus
+              onClick={() => setPerson({})}><FiPlus aria-hidden="true" />인원 추가</button>
+          </footer>
+        </> : <form className="editor-fields" onSubmit={submit}>
+          <label>{kind === "person" ? "이름" : "제목"}
+            <input name="name" autoFocus required maxLength={120} defaultValue={item.name ?? ""} />
+          </label>
+          {kind === "person" && <label>역할 <input name="role" maxLength={40} defaultValue={item.role ?? ""} /></label>}
+          {kind === "story" &&
+            <label>상위 에픽
+              <select name="epicId" required defaultValue={item.epicId ?? epicId ?? ""}>
+                <option value="" disabled>에픽 선택</option>
+                {plan.epics.map((epic) => <option key={epic.id} value={epic.id}>{epic.name}</option>)}
+              </select>
+            </label>}
+          {kind === "subtask" &&
+            <label>상위 스토리
+              <select name="storyId" required defaultValue={item.storyId ?? storyId ?? ""}>
+                {plan.epics.map((epic) => <optgroup key={epic.id} label={epic.name}>
+                  {plan.stories.filter((story) => story.epicId === epic.id).map((story) =>
+                    <option key={story.id} value={story.id}>{story.name}</option>)}
+                </optgroup>)}
+              </select>
+            </label>}
+          {kind !== "person" &&
+            <label>담당자
+              <select name="personId" defaultValue={item.personId ?? personId ?? ""}>
+                <option value="">미배정</option>
+                {plan.people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+              </select>
+            </label>}
+          {kind !== "person" && <>
+            <label>기한 <input name="due" type="date" defaultValue={item.due ?? ""} /></label>
+            <label>Jira 링크 <input name="jira" type="url" placeholder="https://…" defaultValue={item.jira ?? ""} /></label>
+          </>}
+          {appError && <p className="form-error" role="alert">{appError}</p>}
+          <footer className="editor-actions">
+            <button className="button" type="button" onClick={cancelEdit}>취소</button>
+            <button className="button primary" type="submit">{item.id ? "저장" : "추가"}</button>
+          </footer>
+        </form>}
+      </div>
     </dialog>
   );
 }
@@ -234,7 +270,7 @@ export default function ConnectWbsPage() {
       next.delete("person:" + (item.personId || "unassigned"));
       return next;
     });
-    setEditor(null);
+    if (editor?.kind !== "people") setEditor(null);
     setNotice(item.name + " 저장 완료");
   }
 
@@ -484,7 +520,7 @@ export default function ConnectWbsPage() {
             <button onClick={() => setView("epic")} aria-pressed={!byPerson}><FiLayers />에픽별</button>
             <button onClick={() => setView("person")} aria-pressed={byPerson}><FiUsers />인원별</button>
           </div>
-          <button className="button" onClick={() => setEditor({ kind: "person" })}><FiUsers />인원 관리</button>
+          <button className="button" onClick={() => setEditor({ kind: "people" })}><FiUsers />인원 관리</button>
         </div>
       </div>
 

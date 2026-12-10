@@ -159,12 +159,18 @@ h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spac
 .status { margin-left: auto; color: var(--accent); }
 .editor { border: 1px solid #dcdaef; border-radius: 15px; width: min(450px, calc(100% - 30px)); padding: 0; box-shadow: 0 20px 70px #221a4d44; }
 .editor::backdrop { background: #17142d55; }
-.editor form { padding: 21px; display: grid; gap: 12px; }
+.editor form, .editor-content { padding: 21px; display: grid; gap: 12px; }
+.editor .editor-fields { padding: 0; }
 .editor-heading { display: flex; align-items: center; justify-content: space-between; }
 .editor h2 { font-size: 23px; margin: 0; }
 .editor label { display: grid; gap: 5px; font-size: 14px; font-weight: 650; }
 .editor input, .editor select { width: 100%; min-height: 39px; padding: 6px 10px; border: 1px solid #cfd0df; border-radius: 6px; color: var(--ink); background: #fff; }
 .editor-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.people-list { list-style: none; margin: 0; padding: 0 4px; max-height: min(45dvh, 360px); overflow: auto; }
+.people-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding-block: 8px; border-bottom: 1px solid var(--line); }
+.person-details { display: grid; gap: 3px; font-size: 15px; overflow-wrap: anywhere; }
+.person-details span, .people-empty { font-size: 14px; color: var(--muted); }
+.people-empty { margin: 0; padding-block: 12px; }
 .form-error { color: #a22d31; margin: 0; font-size: 14px; }
 @media (max-width: 720px) {
   :root { --fixed: clamp(224px, 64vw, 340px); }

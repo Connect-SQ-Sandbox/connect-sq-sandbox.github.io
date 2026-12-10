@@ -659,7 +659,7 @@ export default function ConnectWbsPage() {
               context: byPerson ? parent?.name : undefined,
             })}
             {renderAssignee(kind, item)}
-            {!byPerson && kind === "story" && <button className="work-add row-add text-button" type="button"
+            {!byPerson && kind === "story" && <button className="row-add text-button" type="button"
               aria-label={item.name + " 하위 작업 추가"} title="하위 작업 추가"
               onClick={() => setEditor({ kind: "subtask", storyId: item.id })}><FiPlus /><span>하위 작업</span></button>}
             <span className="due">{shortDate(item.due)}</span>
@@ -700,8 +700,8 @@ export default function ConnectWbsPage() {
           </div>
           <div className="toolbar-actions">
             <button className="button" onClick={() => setEditor({ kind: "people" })}><FiUsers />인원 관리</button>
-            <button className="button primary work-add" type="button" aria-label="에픽 추가" title="에픽 추가"
-              onClick={() => setEditor({ kind: "epic" })}><FiPlus /><span>에픽</span></button>
+            <button className="button primary" type="button"
+              onClick={() => setEditor({ kind: "epic" })}><FiPlus />에픽 추가</button>
           </div>
         </div>
       </div>
@@ -755,7 +755,7 @@ export default function ConnectWbsPage() {
                       context: group.badge,
                     })}
                     {epic && renderAssignee("epic", epic)}
-                    {epic && <button className="text-button work-add row-add" type="button" aria-label="스토리 추가" title="스토리 추가"
+                    {epic && <button className="text-button row-add" type="button" aria-label="스토리 추가" title="스토리 추가"
                       onClick={() => addStory(epic.id)}><FiPlus /><span>스토리</span></button>}
                     <span className="due">{epic?.due ? shortDate(epic.due) : ""}</span>
                   </div>

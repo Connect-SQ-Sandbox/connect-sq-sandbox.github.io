@@ -22,7 +22,7 @@ button svg, a svg, .group-icon svg { flex: none; width: 17px; height: 17px; }
 .toolbar button:disabled { opacity: .45; }
 .period-controls, .toolbar-end, .view-switch { display: flex; align-items: center; gap: 9px; }
 .toolbar-end { gap: 14px; }
-.toolbar-actions { display: flex; align-items: center; gap: inherit; }
+.toolbar-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: inherit; }
 .button, .icon-button, .month, .view-switch button { display: inline-flex; gap: 6px; align-items: center; justify-content: center; background: #fff; color: var(--ink); white-space: nowrap; }
 .button, .icon-button { border: 1px solid #cdd0df; border-radius: 7px; min-height: 43px; }
 .button { padding: 0 14px; font-weight: 650; font-size: 15px; }
@@ -130,10 +130,9 @@ button svg, a svg, .group-icon svg { flex: none; width: 17px; height: 17px; }
 .row-grip:active { cursor: grabbing; }
 .row-grip:hover, button.row-toggle:hover { background: #e5f1ff; color: var(--accent); }
 .row-toggle svg { width: 14px; height: 14px; }
-.work-add, .toolbar .work-add { display: inline-flex; align-items: center; gap: 3px; justify-content: center; min-height: 28px; padding: 4px 6px; border-radius: 5px; font-size: 12.5px; font-weight: 650; white-space: nowrap; }
-.row-add { color: var(--accent); }
+.row-add { display: inline-flex; align-items: center; gap: 3px; justify-content: center; min-height: 28px; padding: 4px 6px; border-radius: 5px; color: var(--accent); font-size: 12.5px; font-weight: 650; white-space: nowrap; }
 .row-add:hover { background: #e5f1ff; }
-.work-add svg { width: 14px; height: 14px; }
+.row-add svg { width: 14px; height: 14px; }
 @media (hover: hover) and (pointer: fine) {
   .grid-row:not(:hover):not(:has(:focus-visible)) :is(.row-add, .row-grip) {
     opacity: 0;
@@ -204,9 +203,9 @@ button svg, a svg, .group-icon svg { flex: none; width: 17px; height: 17px; }
   .period-controls, .toolbar-end { gap: 3px; }
   .toolbar .month { padding-inline: 4px; }
   .toolbar .month svg, .view-switch button svg { display: none; }
-  .toolbar-actions .button:not(.work-add) { gap: 4px; }
+  .toolbar-actions .button { gap: 4px; }
   .toolbar-actions svg { width: 14px; height: 14px; }
-  .toolbar .button:not(.work-add), .view-switch button { padding-inline: 7px; }
+  .toolbar .button, .view-switch button { padding-inline: 7px; }
   .toolbar .today { margin-left: 0; }
   .toolbar .icon-button { width: 40px; }
 }
@@ -232,7 +231,6 @@ button svg, a svg, .group-icon svg { flex: none; width: 17px; height: 17px; }
   .period-controls { display: grid; grid-template-columns: 44px 44px minmax(0, 1fr) 44px auto; gap: 4px; }
   .toolbar-end { justify-content: space-between; }
   .toolbar button { min-height: 44px; }
-  .toolbar .work-add { min-height: 44px; }
   .toolbar .icon-button { width: 44px; }
   .view-switch { padding: 2px; }
   .view-switch button { min-height: 40px; }

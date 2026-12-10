@@ -94,7 +94,7 @@ h1 { margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -.045em; }
 .row-add { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; padding: 4px; color: var(--accent); border-radius: 5px; flex: none; font-size: 12px; font-weight: 650; }
 .row-add:hover { background: #e5f1ff; }
 .row-add svg { width: 15px; height: 15px; }
-.subtask-row .story-main { padding-left: 31px; }
+.subtask-row .story-main { padding-left: 53px; }
 .subtask-row .story-title { font-weight: 500; font-size: .9em; }
 .fixed[data-drop-state="inside"] { box-shadow: inset 0 0 0 2px var(--accent); background: #e5f1ff; }
 .fixed[data-drop-state="before"] { box-shadow: inset 0 3px var(--accent); }
@@ -160,7 +160,7 @@ h1 { margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -.045em; }
   .row-grip, .row-toggle { width: 14px; }
   .row-grip svg, .row-toggle svg { width: 12px; height: 12px; }
   .row-add span { display: none; }
-  .subtask-row .story-main { padding-left: 16px; }
+  .subtask-row .story-main { padding-left: 25px; }
   .story-main small { display: none; }
   .due { font-size: 12px; }
   .screen-footer { padding: 10px; font-size: 11px; gap: 8px; }

@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { LuGripVertical } from "react-icons/lu";
+import { LuGripVertical, LuPanelLeftClose, LuPanelLeftOpen } from "react-icons/lu";
 import { addDays, calendarRange, dateIndex, daySize, firstOfMonth, isWeekday, monday, todayKey, toDate } from "./calendar.mjs";
 import { itemList, moveItem, resolveDrop, siblingDrop } from "./hierarchy.mjs";
 import { FiCalendar, FiCheck, FiChevronDown, FiChevronLeft, FiChevronRight, FiLayers, FiLink, FiPlus, FiSearch, FiUsers, FiX, FiZap } from "react-icons/fi";
@@ -134,6 +134,7 @@ function Editor({ editor, plan, onClose, onSave }) {
 export default function ConnectWbsPage() {
   const [plan, setPlan] = useState(loadPlan);
   const [view, setView] = useState("epic");
+  const [panelOpen, setPanelOpen] = useState(true);
   const [today, setToday] = useState(todayKey);
   const [windowDays, setWindowDays] = useState({ first: 0, count: 20, atEnd: false });
   const [editor, setEditor] = useState(null);
@@ -458,12 +459,19 @@ export default function ConnectWbsPage() {
 
   return (
     <main className="wbs-app">
+      {createPortal(<link rel="icon" type="image/svg+xml" href={goodocSymbol} />, document.head)}
       <header className="brand-bar">
         <img className="app-icon" src={goodocSymbol} alt="" width="26" height="42" />
         <h1>굿WBS</h1>
       </header>
       <div className="toolbar">
         <div className="period-controls">
+          <button className="icon-button panel-toggle" type="button" aria-expanded={panelOpen}
+            aria-label={panelOpen ? "업무 패널 접기" : "업무 패널 펼치기"}
+            title={panelOpen ? "업무 패널 접기" : "업무 패널 펼치기"}
+            onClick={() => { setAssignee(null); setPanelOpen(!panelOpen); }}>
+            {panelOpen ? <LuPanelLeftClose aria-hidden="true" /> : <LuPanelLeftOpen aria-hidden="true" />}
+          </button>
           <button className="icon-button" disabled={windowDays.first === 0} onClick={() => jumpTo(addDays(firstDay, -7))} aria-label="이전 주"><FiChevronLeft /></button>
           <button className="month" onClick={() => setEditor({ kind: "date" })} aria-label="기준일 선택">
             {currentMonth.getUTCFullYear()}년 {currentMonth.getUTCMonth() + 1}월 <FiCalendar />
@@ -481,7 +489,7 @@ export default function ConnectWbsPage() {
       </div>
 
       <div className="timeline-viewport" ref={viewport} onScroll={measureTimeline} tabIndex={0} aria-label="업무 일정, 평일">
-        <div className="grid" ref={grid}
+        <div className="grid" ref={grid} data-panel-collapsed={!panelOpen || undefined}
           onPointerMove={(event) => { movePaint(event); moveRowDrag(event); }}
           onPointerUp={(event) => { endPaint(event, true); endRowDrag(event, true); }}
           onPointerCancel={(event) => { endPaint(event, false); endRowDrag(event, false); }}

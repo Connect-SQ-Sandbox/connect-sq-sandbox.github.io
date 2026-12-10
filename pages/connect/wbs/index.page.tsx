@@ -3,10 +3,11 @@ import { createPortal } from "react-dom";
 import { LuGripVertical, LuPanelLeftClose, LuPanelLeftOpen } from "react-icons/lu";
 import { addDays, calendarRange, dateIndex, daySize, firstOfMonth, isWeekday, monday, todayKey, toDate, weekLabel } from "./calendar.mjs";
 import { itemList, moveItem, resolveDrop, siblingDrop, workRemovalIds } from "./hierarchy.mjs";
-import { FiCalendar, FiCheck, FiChevronDown, FiChevronLeft, FiChevronRight, FiLayers, FiLink, FiPlus, FiSearch, FiUsers, FiX, FiZap } from "react-icons/fi";
+import { FiBookmark, FiCalendar, FiCheck, FiChevronDown, FiChevronLeft, FiChevronRight, FiCopy, FiLayers, FiLink, FiPlus, FiSearch, FiUsers, FiX, FiZap } from "react-icons/fi";
 
 const storageKey = "connect-wbs-local-v1";
 const goodocSymbol = require("../../../assets/wbs/goodoc-symbol.svg");
+const workIcons = { epic: FiZap, story: FiBookmark, subtask: FiCopy, person: FiUsers };
 const koreanNames = new Intl.Collator("ko");
 const weekBuffer = 10;
 const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
@@ -599,16 +600,14 @@ export default function ConnectWbsPage() {
   }
 
   function renderWorkName(kind, item, { isClosed, onToggle, context } = {}) {
+    const WorkIcon = workIcons[kind];
     const toggleLabel = kind === "story" ? " 하위 작업" : "";
     return <span className="work-main">
       {onToggle ? <button className="row-toggle" type="button" onClick={onToggle}
         aria-expanded={!isClosed} aria-label={item.name + toggleLabel + (isClosed ? " 펼치기" : " 접기")}>
         {isClosed ? <FiChevronRight /> : <FiChevronDown />}
       </button> : <span className="row-toggle" aria-hidden="true" />}
-      <span className="group-icon" aria-hidden="true">
-        {kind === "epic" && <FiZap />}
-        {kind === "person" && <FiUsers />}
-      </span>
+      <span className="group-icon" data-kind={kind} aria-hidden="true"><WorkIcon /></span>
       <button className="text-button work-name" type="button" title={item.name}
         onClick={() => setEditor({ kind, item })} disabled={kind === "person" && !item.id}>{item.name}</button>
       {item.jira && <a className="jira" href={item.jira} target="_blank" rel="noreferrer"

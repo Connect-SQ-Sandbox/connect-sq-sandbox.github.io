@@ -97,7 +97,11 @@ button svg, a svg, .group-icon svg { flex: none; width: 17px; height: 17px; }
 .work-main { display: flex; align-items: center; gap: 4px; min-width: 0; padding-inline: 4px 6px; }
 .group-icon { display: grid; place-items: center; width: 16px; height: 20px; flex: none; color: #6746b8; }
 .group-icon svg { width: 15px; height: 15px; fill: currentColor; stroke-width: 1.5; }
-.group-icon svg:has(circle) { fill: none; color: var(--accent); }
+.group-icon[data-kind="story"] { color: #22a06b; }
+.group-icon[data-kind="subtask"] { color: #0c66e4; }
+.group-icon[data-kind="person"] { color: var(--accent); }
+.group-icon:is([data-kind="subtask"], [data-kind="person"]) svg { fill: none; }
+.group-icon[data-kind="subtask"] svg { stroke-width: 2; }
 .text-button { border: 0; background: transparent; color: inherit; padding: 0; text-align: left; }
 .work-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: #111314; }
 .work-name:not(:disabled):hover { text-decoration: underline; }

@@ -176,16 +176,25 @@ button svg, a svg, .group-icon svg { flex: none; width: 17px; height: 17px; }
 .editor label { display: grid; gap: 5px; font-size: 14px; font-weight: 650; }
 .editor input, .editor select { width: 100%; min-height: 39px; padding: 6px 10px; border: 1px solid #cfd0df; border-radius: 6px; color: var(--ink); background: #fff; }
 .editor-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
-.people-list { list-style: none; margin: 0; padding: 0 4px; max-height: min(45dvh, 360px); overflow: auto; }
-.people-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding-block: 8px; border-bottom: 1px solid var(--line); }
-.person-details { display: grid; gap: 3px; font-size: 15px; overflow-wrap: anywhere; }
-.person-details span, .people-empty { font-size: 14px; color: var(--muted); }
-.people-empty { margin: 0; padding-block: 12px; }
-.people-toolbar { justify-content: space-between; }
-.people-toolbar input { flex: 1 1 0; min-width: 0; width: auto; max-width: 230px; font-size: 16px; }
-.people-toolbar .button { flex: none; }
-.person-actions { display: flex; gap: 6px; }
-.person-actions .button { padding-inline: 10px; }
+.people-dialog {
+  width: min(680px, calc(100% - 32px));
+  height: min(680px, calc(100dvh - 48px));
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+}
+.people-dialog .editor-content { height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; padding: 14px 16px; gap: 8px; }
+.people-dialog .editor-heading .icon-button { width: 34px; min-height: 34px; }
+.people-list { list-style: none; margin: 0; padding: 0 4px; overflow: auto; overscroll-behavior: contain; }
+.people-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding-block: 4px; border-bottom: 1px solid var(--line); }
+.person-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) minmax(0, 1.6fr); align-items: baseline; gap: 4px 8px; font-size: 14px; overflow-wrap: anywhere; }
+.person-details span { font-size: 12.5px; color: var(--muted); }
+.people-empty { margin: 0; padding-block: 8px; font-size: 14px; color: var(--muted); }
+.people-toolbar { justify-content: space-between; margin: 0; }
+.people-toolbar input { flex: 1 1 0; min-width: 0; width: auto; max-width: 280px; min-height: 34px; padding: 4px 8px; font-size: 16px; }
+.people-toolbar .button { flex: none; min-height: 34px; padding-inline: 10px; font-size: 14px; }
+.person-actions { display: flex; gap: 4px; }
+.person-actions .button { min-height: 32px; padding-inline: 8px; font-size: 12.5px; }
 .button.danger { color: #a22d31; }
 .button.danger:hover { background: #fff0f0; border-color: #d58f92; }
 .button.primary.danger { color: #fff; background: #a22d31; border-color: #a22d31; }
@@ -226,6 +235,10 @@ button svg, a svg, .group-icon svg { flex: none; width: 17px; height: 17px; }
   .status { display: none !important; }
 }
 @media (max-width: 590px) {
+  .people-dialog { width: calc(100% - 12px); height: calc(100dvh - 12px); }
+  .people-dialog .editor-content { padding: 10px 12px; }
+  .person-details { display: flex; flex-wrap: wrap; }
+  .person-email { flex-basis: 100%; }
   .wbs-app { --toolbar-height: 104px; }
   .toolbar { display: grid; grid-template-rows: repeat(2, 44px); align-content: center; gap: 4px; }
   .period-controls { display: grid; grid-template-columns: 44px 44px minmax(0, 1fr) 44px auto; gap: 4px; }

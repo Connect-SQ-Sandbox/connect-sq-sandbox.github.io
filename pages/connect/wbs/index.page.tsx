@@ -149,7 +149,7 @@ function Editor({ editor, plan, onClose, onSave, onRemovePerson, onRemoveWork })
     if (existingWork) returnToDetails();
   }
   return (
-    <dialog className="editor" ref={dialogRef} aria-labelledby="editor-title"
+    <dialog className={showPeople ? "editor people-dialog" : "editor"} ref={dialogRef} aria-labelledby="editor-title"
       aria-describedby={removal ? "delete-description" : undefined}
       onCancel={(event) => { event.preventDefault(); cancelEdit(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
@@ -176,7 +176,7 @@ function Editor({ editor, plan, onClose, onSave, onRemovePerson, onRemoveWork })
               <div className="person-details">
                 <strong>{entry.name}</strong>
                 <span>{entry.role || "역할 미지정"}</span>
-                {entry.email && <span>{entry.email}</span>}
+                {entry.email && <span className="person-email">{entry.email}</span>}
               </div>
               <div className="person-actions">
                 <button className="button" type="button" aria-label={entry.name + " 수정"}

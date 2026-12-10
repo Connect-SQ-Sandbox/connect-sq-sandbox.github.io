@@ -631,7 +631,7 @@ export default function ConnectWbsPage() {
     <main className="wbs-app">
       {createPortal(<link rel="icon" type="image/svg+xml" href={goodocSymbol} />, document.head)}
       <header className="brand-bar">
-        <img className="app-icon" src={goodocSymbol} alt="" width="26" height="42" />
+        <img className="app-icon" src={goodocSymbol} alt="" width="44" height="44" />
         <h1>굿WBS</h1>
       </header>
       <div className="toolbar">

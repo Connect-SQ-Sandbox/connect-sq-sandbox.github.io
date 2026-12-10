@@ -13,10 +13,10 @@ button { cursor: pointer; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, .timeline-viewport:focus-visible { outline: 2px solid #0073fa; outline-offset: 2px; }
 button:disabled { cursor: default; }
 button svg, a svg, .group-icon svg { flex: none; width: 17px; height: 17px; }
-.wbs-app { width: 100%; --toolbar-height: 64px; }
-.brand-bar { display: flex; align-items: center; gap: 12px; height: 80px; padding: 0 24px; border-bottom: 1px solid var(--line); background: var(--page-bg); }
-.app-icon { display: block; width: 26px; height: 42px; object-fit: contain; flex: none; }
-h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spacing: -.045em; }
+.wbs-app { width: 100%; --brand-height: 64px; --toolbar-height: 64px; }
+.brand-bar { --brand-logo-size: 44px; display: flex; align-items: center; gap: 12px; height: var(--brand-height); padding: 0 24px; border-bottom: 1px solid var(--line); background: var(--page-bg); }
+.app-icon { display: block; width: var(--brand-logo-size); height: var(--brand-logo-size); object-fit: contain; flex: none; }
+.brand-bar h1 { margin: 0; font-size: var(--brand-logo-size); line-height: 1.2; font-weight: 800; letter-spacing: -.045em; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; height: var(--toolbar-height); gap: 12px; padding: 0 24px; font-size: var(--toolbar-font); }
 .toolbar button { font-size: inherit; }
 .toolbar button:disabled { opacity: .45; }
@@ -40,7 +40,7 @@ h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spac
 .view-switch { gap: 2px; background: #ededf4; border-radius: 8px; padding: 4px; }
 .view-switch button { border: 0; border-radius: 5px; padding: 8px 10px; background: transparent; color: var(--muted); font-weight: 650; }
 .view-switch button[aria-pressed="true"] { color: var(--accent); background: #fff; box-shadow: 0 1px 2px #1d19431a; }
-.timeline-viewport { font-size: 14px; max-height: calc(100dvh - 125px - var(--toolbar-height)); min-height: 210px; margin: 0; overflow: auto; border-block: 1px solid #d7d8e3; background: var(--page-bg); scrollbar-color: #b9bbca #f0f1f5; scrollbar-width: auto; }
+.timeline-viewport { font-size: 14px; max-height: calc(100dvh - var(--brand-height) - var(--toolbar-height) - 45px); min-height: 210px; margin: 0; overflow: auto; border-block: 1px solid #d7d8e3; background: var(--page-bg); scrollbar-color: #b9bbca #f0f1f5; scrollbar-width: auto; }
 .grid {
   --day-height: 48px;
   --grip-inset: 12px;
@@ -209,9 +209,7 @@ h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spac
 }
 @media (max-width: 720px) {
   :root { --fixed: clamp(224px, 64vw, 340px); }
-  .brand-bar { padding: 0 14px; }
-  .app-icon { width: 22px; height: 36px; }
-  h1 { font-size: 26px; }
+  .brand-bar { --brand-logo-size: 40px; padding: 0 14px; }
   .button, .icon-button { min-height: 36px; }
   .grid { --grip-inset: 5px; --grip-width: 14px; --assignee-width: 71px; --action-width: 34px; --due-width: 46px; }
   .assignee-heading, .owner { padding-left: 4px; }

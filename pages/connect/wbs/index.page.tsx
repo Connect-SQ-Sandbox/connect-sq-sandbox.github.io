@@ -363,6 +363,7 @@ export default function ConnectWbsPage() {
       <React.Fragment key={item.id}>
         <div className={"grid-row story-row " + (kind === "subtask" ? "subtask-row" : "")}>
           <div className="fixed story-label" {...dropArea(kind, item.id)}>
+            {!byPerson && grip(kind, item)}
             <button className="owner owner-button"
               aria-label={item.name + " 담당자 변경 · " + (person?.name ?? "미배정")}
               aria-haspopup="listbox" aria-expanded={assignee?.id === item.id}
@@ -370,7 +371,6 @@ export default function ConnectWbsPage() {
               <span>{person?.name ?? "미배정"}</span><FiChevronDown aria-hidden="true" />
             </button>
             <span className="story-main">
-              {!byPerson && grip(kind, item)}
               {childTasks.length > 0 && <button className="row-toggle" onClick={() => toggleGroup("story:" + item.id)}
                 aria-expanded={!isClosed} aria-label={item.name + (isClosed ? " 하위 작업 펼치기" : " 하위 작업 접기")}>
                 {isClosed ? <FiChevronRight /> : <FiChevronDown />}
@@ -432,7 +432,7 @@ export default function ConnectWbsPage() {
       </div>
 
       <div className="timeline-viewport" ref={viewport} tabIndex={0} aria-label="업무 일정, 평일">
-        <div className="grid" ref={grid}
+        <div className="grid" data-view={byPerson ? "person" : "epic"} ref={grid}
           onPointerMove={(event) => { movePaint(event); moveRowDrag(event); }}
           onPointerUp={(event) => { endPaint(event, true); endRowDrag(event, true); }}
           onPointerCancel={(event) => { endPaint(event, false); endRowDrag(event, false); }}
@@ -502,7 +502,7 @@ export default function ConnectWbsPage() {
       <footer className="screen-footer">
         <span><span className="legend-cell" /> 클릭해서 켜기·끄기</span>
         <span>날짜 칸을 드래그해 여러 날 선택</span>
-        {!byPerson && <span>업무 옆 손잡이를 끌어 순서·소속 변경</span>}
+        {!byPerson && <span>맨 왼쪽 손잡이를 끌어 순서·소속 변경</span>}
         <span><i className="milestone" aria-hidden="true" /> 기한</span>
         <span className="status" role="status">{saveError ? "브라우저 저장을 사용할 수 없습니다." : notice}</span>
       </footer>

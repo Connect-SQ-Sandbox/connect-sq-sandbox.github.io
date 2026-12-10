@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { createPortal } from "react-dom";
 import { LuGripVertical, LuPanelLeftClose, LuPanelLeftOpen } from "react-icons/lu";
 import { addDays, calendarRange, dateIndex, daySize, firstOfMonth, isWeekday, monday, todayKey, toDate, weekLabel } from "./calendar.mjs";
-import { itemList, moveItem, resolveDrop, siblingDrop, workRemovalIds } from "./hierarchy.mjs";
+import { itemList, moveItem, resolveDrop, siblingDrop, workDepth, workRemovalIds } from "./hierarchy.mjs";
 import { FiBookmark, FiCalendar, FiCheck, FiChevronDown, FiChevronLeft, FiChevronRight, FiCopy, FiLayers, FiLink, FiPlus, FiSearch, FiUsers, FiX, FiZap } from "react-icons/fi";
 
 const storageKey = "connect-wbs-local-v1";
@@ -10,6 +10,10 @@ const goodocSymbol = require("../../../assets/wbs/goodoc-symbol.svg");
 const workIcons = { epic: FiZap, story: FiBookmark, subtask: FiCopy, person: FiUsers };
 const koreanNames = new Intl.Collator("ko");
 const weekBuffer = 10;
+const rowDropSelector = "[data-drop-id]";
+const rowDragThreshold = 4;
+const rowScrollZone = 48;
+const rowKey = (kind, id) => kind + ":" + id;
 const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
 const peopleSeed = [
   { id: "plan", name: "기획 담당", role: "기획" },
@@ -295,14 +299,15 @@ export default function ConnectWbsPage() {
   const [dayTooltip, setDayTooltip] = useState(null);
   const [collapsed, setCollapsed] = useState(new Set());
   const [dragPreview, setDragPreview] = useState(null);
-  const [dropPreview, setDropPreview] = useState(null);
   const [notice, setNotice] = useState("");
   const [saveError, setSaveError] = useState(false);
   const viewport = useRef(null);
   const grid = useRef(null);
   const headings = useRef(null);
+  const gridHeader = useRef(null);
   const drag = useRef(null);
   const rowDrag = useRef(null);
+  const rowPreview = useRef(null);
   const previousDays = useRef(null);
   const month = firstOfMonth(today);
   const { min, max, days } = useMemo(() => calendarRange(month), [month]);
@@ -367,6 +372,15 @@ export default function ConnectWbsPage() {
     observer.observe(viewport.current);
     observer.observe(headings.current);
     return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const cancel = () => endRowDrag({}, false);
+    window.addEventListener("blur", cancel);
+    return () => {
+      window.removeEventListener("blur", cancel);
+      cancelAnimationFrame(rowDrag.current?.frame);
+    };
   }, []);
 
   function jumpTo(date) {
@@ -517,34 +531,114 @@ export default function ConnectWbsPage() {
     setNotice("업무 위치를 변경했습니다.");
   }
 
-  function startRowDrag(event, source) {
-    if (!event.isPrimary || event.button !== 0 || drag.current) return;
+  function startRowDrag(event, source, name) {
+    if (!event.isPrimary || event.button !== 0 || drag.current || rowDrag.current) return;
     event.preventDefault();
     event.currentTarget.focus({ preventScroll: true });
-    rowDrag.current = { source, pointerId: event.pointerId, startY: event.clientY, drop: null };
+    rowDrag.current = {
+      source, name, pointerId: event.pointerId, pointerType: event.pointerType,
+      sourceRow: event.currentTarget.closest(rowDropSelector),
+      startX: event.clientX, startY: event.clientY,
+      frame: null, drop: null, indicator: null,
+    };
     grid.current.setPointerCapture(event.pointerId);
   }
 
   function moveRowDrag(event) {
     const active = rowDrag.current;
     if (!active || event.pointerId !== active.pointerId) return;
-    if (!active.started && Math.abs(event.clientY - active.startY) < 4) return;
-    active.started = true;
-    const bounds = viewport.current.getBoundingClientRect();
-    if (event.clientY > bounds.bottom - 28) viewport.current.scrollTop += 14;
-    if (event.clientY < bounds.top + 28) viewport.current.scrollTop -= 14;
-    const row = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-drop-id]");
-    const rect = row?.getBoundingClientRect();
-    const target = row ? { kind: row.dataset.dropKind, id: row.dataset.dropId } : null;
-    active.drop = target ? resolveDrop(plan, active.source, target, (event.clientY - rect.top) / rect.height) : null;
-    setDropPreview(active.drop);
+    const { clientX: x, clientY: y } = event;
+    if (!active.started) {
+      if (Math.hypot(x - active.startX, y - active.startY) < rowDragThreshold) return;
+      active.started = true;
+      active.rows = new Map(Array.from(grid.current.querySelectorAll(rowDropSelector), (row) =>
+        [rowKey(row.dataset.dropKind, row.dataset.dropId), row]));
+      active.sourceRow.dataset.rowDragging = "";
+      grid.current.dataset.rowDragActive = "";
+      rowPreview.current.textContent = active.name;
+      rowPreview.current.hidden = false;
+      active.previewWidth = rowPreview.current.offsetWidth;
+      active.previewHeight = rowPreview.current.offsetHeight;
+      setDayTooltip(null);
+      setAssignee(null);
+    }
+    active.x = x;
+    active.y = y;
+    requestRowFrame(active);
+  }
+
+  function requestRowFrame(active) {
+    if (active.frame !== null) return;
+    active.frame = requestAnimationFrame((now) => {
+      active.frame = null;
+      const { x, y } = active;
+      const element = viewport.current;
+      const bounds = element.getBoundingClientRect();
+      const rowTop = gridHeader.current.getBoundingClientRect().bottom;
+      const bottom = bounds.top + element.clientTop + element.clientHeight;
+      const inWidth = x >= bounds.left && x < bounds.left + element.clientWidth;
+      const zone = Math.min(rowScrollZone, (bottom - rowTop) / 2);
+      let scrolling = false;
+      if (inWidth && zone > 0 && y >= bounds.top && y < bottom) {
+        const edgeDistance = Math.max(rowTop + zone - y, y - (bottom - zone), 0);
+        if (edgeDistance > 0) {
+          const before = element.scrollTop;
+          const elapsed = Math.min(now - (active.lastScrollFrame ?? now - 16.7), 32);
+          const direction = y < rowTop + zone ? -1 : 1;
+          const speed = direction * (2 + 15 * Math.min(1, edgeDistance / zone) ** 2);
+          element.scrollTop += speed * elapsed / 16.7;
+          scrolling = before !== element.scrollTop;
+        }
+      }
+      active.lastScrollFrame = scrolling ? now : undefined;
+      updateRowDrop(active, x, y);
+
+      const offsetY = active.pointerType === "touch" ? -active.previewHeight - 12 : 12;
+      const left = Math.max(4, Math.min(window.innerWidth - active.previewWidth - 4, x + 12));
+      const top = Math.max(4, Math.min(window.innerHeight - active.previewHeight - 4, y + offsetY));
+      rowPreview.current.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+      if (scrolling) requestRowFrame(active);
+    });
+  }
+
+  function updateRowDrop(active, x, y) {
+    const row = document.elementFromPoint(x, y)?.closest(rowDropSelector);
+    let drop = null;
+    if (row && grid.current.contains(row)) {
+      const rect = row.getBoundingClientRect();
+      const target = { kind: row.dataset.dropKind, id: row.dataset.dropId };
+      drop = resolveDrop(plan, active.source, target, (y - rect.top) / rect.height, active.drop);
+    }
+    const previous = active.drop;
+    if (previous?.position === drop?.position && previous?.target.kind === drop?.target.kind &&
+      previous?.target.id === drop?.target.id) return;
+
+    active.indicator?.removeAttribute("data-drop-state");
+    active.drop = drop;
+    active.indicator = null;
+    if (!drop) return;
+    const { target, position } = drop;
+    let indicator = active.rows.get(rowKey(target.kind, target.id));
+    // Show the insertion line after the entire visible group.
+    if (position === "after") {
+      while (workDepth[indicator.nextElementSibling?.dataset.dropKind] > workDepth[target.kind]) {
+        indicator = indicator.nextElementSibling;
+      }
+    }
+    indicator.dataset.dropState = position;
+    active.indicator = indicator;
   }
 
   function endRowDrag(event, commit) {
     const active = rowDrag.current;
     if (!active || (event.pointerId != null && active.pointerId !== event.pointerId)) return;
+    if (commit && active.started) updateRowDrop(active, event.clientX, event.clientY);
     rowDrag.current = null;
-    setDropPreview(null);
+    cancelAnimationFrame(active.frame);
+    active.indicator?.removeAttribute("data-drop-state");
+    active.sourceRow.removeAttribute("data-row-dragging");
+    grid.current.removeAttribute("data-row-drag-active");
+    rowPreview.current.hidden = true;
     if (grid.current.hasPointerCapture(active.pointerId)) grid.current.releasePointerCapture(active.pointerId);
     if (commit && active.started) applyRowMove(active.source, active.drop);
   }
@@ -552,7 +646,6 @@ export default function ConnectWbsPage() {
   function dropArea(kind, id) {
     return byPerson ? {} : {
       "data-drop-kind": kind, "data-drop-id": id,
-      "data-drop-state": dropPreview?.target.kind === kind && dropPreview.target.id === id ? dropPreview.position : undefined,
     };
   }
 
@@ -560,10 +653,11 @@ export default function ConnectWbsPage() {
     const source = { kind, id: item.id };
     return <button className="row-grip" type="button" aria-label={item.name + " 위치 이동"}
       title="드래그하여 이동 · 방향키로 순서 변경"
-      onPointerDown={(event) => startRowDrag(event, source)}
+      onPointerDown={(event) => startRowDrag(event, source, item.name)}
       onKeyDown={(event) => {
         if (!["ArrowUp", "ArrowDown"].includes(event.key)) return;
         event.preventDefault();
+        if (rowDrag.current) return;
         applyRowMove(source, siblingDrop(plan, source, event.key === "ArrowUp" ? -1 : 1));
       }}><LuGripVertical aria-hidden="true" /></button>;
   }
@@ -649,8 +743,8 @@ export default function ConnectWbsPage() {
     const isClosed = collapsed.has("story:" + item.id);
     return (
       <React.Fragment key={item.id}>
-        <div className={"grid-row story-row " + (kind === "subtask" ? "subtask-row" : "")}>
-          <div className="fixed story-label" {...dropArea(kind, item.id)}>
+        <div className={"grid-row story-row " + (kind === "subtask" ? "subtask-row" : "")} {...dropArea(kind, item.id)}>
+          <div className="fixed story-label">
             {!byPerson && grip(kind, item)}
             {renderWorkName(kind, item, {
               isClosed,
@@ -673,6 +767,7 @@ export default function ConnectWbsPage() {
   return (
     <main className="wbs-app">
       {createPortal(<link rel="icon" type="image/svg+xml" href={goodocSymbol} />, document.head)}
+      {createPortal(<div ref={rowPreview} className="row-drag-preview" aria-hidden="true" hidden />, document.body)}
       <header className="brand-bar">
         <img className="app-icon" src={goodocSymbol} alt="" width="15" height="28" />
         <h1>굿WBS</h1>
@@ -706,7 +801,12 @@ export default function ConnectWbsPage() {
       </div>
 
       <div className="timeline-viewport" ref={viewport}
-        onScroll={() => { setDayTooltip(null); measureTimeline(); }} tabIndex={0} aria-label="업무 일정, 평일">
+        onScroll={() => {
+          const active = rowDrag.current;
+          if (active?.started) requestRowFrame(active);
+          else setDayTooltip(null);
+          measureTimeline();
+        }} tabIndex={0} aria-label="업무 일정, 평일">
         <div className="grid" ref={grid} data-panel-collapsed={!panelOpen || undefined}
           onPointerMove={(event) => { movePaint(event); moveRowDrag(event); }}
           onPointerUp={(event) => { endPaint(event, true); endRowDrag(event, true); }}
@@ -721,7 +821,7 @@ export default function ConnectWbsPage() {
             "--date-offset": renderStart * daySize + "px",
             "--date-columns": `repeat(${visibleDays.length}, var(--day))`,
           }}>
-          <div className="grid-row grid-head">
+          <div className="grid-row grid-head" ref={gridHeader}>
             <div className="fixed head-labels" ref={headings}>
               <span className="work-heading">업무</span>
               <span className="assignee-heading">담당자</span>
@@ -750,8 +850,8 @@ export default function ConnectWbsPage() {
             const epic = byPerson ? null : group.item;
             return (
               <React.Fragment key={group.id}>
-                <div className={"grid-row group-row" + (epic ? " epic-row" : "")}>
-                  <div className="fixed group-label" {...(epic ? dropArea("epic", epic.id) : {})}>
+                <div className={"grid-row group-row" + (epic ? " epic-row" : "")} {...(epic ? dropArea("epic", epic.id) : {})}>
+                  <div className="fixed group-label">
                     {epic && grip("epic", epic)}
                     {renderWorkName(epic ? "epic" : "person", group.item, {
                       isClosed,

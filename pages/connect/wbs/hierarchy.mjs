@@ -1,6 +1,7 @@
 export const itemList = { epic: "epics", story: "stories", subtask: "subtasks", person: "people" };
 const parentField = { story: "epicId", subtask: "storyId" };
 const parentType = { story: "epic", subtask: "story" };
+export const workDepth = { epic: 0, story: 1, subtask: 2 };
 
 export function workRemovalIds(plan, kind, id) {
   const epics = new Set(kind === "epic" ? [id] : []);
@@ -13,13 +14,25 @@ export function workRemovalIds(plan, kind, id) {
   return { epics, stories, subtasks };
 }
 
-export function resolveDrop(plan, source, target, pointerRatio) {
+export function resolveDrop(plan, source, target, pointerRatio, previous) {
+  const overDescendant = workDepth[target.kind] > workDepth[source.kind];
+  while (workDepth[target.kind] > workDepth[source.kind]) {
+    const child = plan[itemList[target.kind]].find((item) => item.id === target.id);
+    if (!child) return null;
+    target = { kind: parentType[target.kind], id: child[parentField[target.kind]] };
+  }
   if (source.id === target.id && source.kind === target.kind) return null;
-  const siblings = plan[itemList[source.kind]];
   if (source.kind === target.kind) {
-    const peer = siblings.find((item) => item.id === target.id);
+    const peer = plan[itemList[source.kind]].find((item) => item.id === target.id);
     if (!peer) return null;
-    return { target, parentId: peer[parentField[source.kind]], position: pointerRatio < 0.5 ? "before" : "after" };
+    const sameTarget = previous?.target.kind === target.kind && previous.target.id === target.id;
+    // Keep the insertion line steady when the pointer is near the midpoint.
+    const midpoint = sameTarget ? previous.position === "before" ? 0.6 : 0.4 : 0.5;
+    return {
+      target,
+      parentId: peer[parentField[source.kind]],
+      position: overDescendant || pointerRatio >= midpoint ? "after" : "before",
+    };
   }
   if (target.kind === parentType[source.kind]) {
     return { target, parentId: target.id, position: "inside" };

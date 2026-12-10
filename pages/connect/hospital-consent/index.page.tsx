@@ -1,7 +1,7 @@
 /**
  * 병원 약관 동의 내역 · 검토용 모바일 시안
- * 버전 v1 · 2026-12-10 · https://connect-sq-sandbox.github.io/out/hospital-consent.html
- * 더보기 → 설정 → 로그인 또는 모의 본인인증 → 병원별 응답 → 변경·파기 요청
+ * 버전 v2 · 2026-12-10 · https://connect-sq-sandbox.github.io/out/hospital-consent.html
+ * 더보기 → 설정 → 약관 · 정보 → 로그인 또는 모의 본인인증 → 병원별 응답 → 변경·파기 요청
  * React · plain CSS · 예시 데이터 · 네트워크 0
  */
 import React, { useEffect, useRef, useState } from 'react';
@@ -211,13 +211,10 @@ export default function Page() {
             <div className="hc-sections">
               {session !== 'guest' && <section className="hc-settings-section"><h2>알림</h2><SettingRow title="알림 설정" /></section>}
               <section className="hc-settings-section">
-                <h2>약관・정보</h2>
+                <h2>약관 · 정보</h2>
                 <SettingRow title="약관 및 개인정보 처리 동의" />
+                <SettingRow title="병원 약관 동의 이력 조회" onClick={openConsent} />
                 <SettingRow title="굿닥 버전" value="50.14.0" />
-              </section>
-              <section className="hc-settings-section">
-                <h2>내 데이터 관리</h2>
-                <SettingRow title="병원 약관 동의 내역" onClick={openConsent} />
               </section>
               {session !== 'guest' && <section className="hc-settings-section"><h2>계정 관리</h2><SettingRow title="로그아웃" onClick={() => reset()} /></section>}
             </div>

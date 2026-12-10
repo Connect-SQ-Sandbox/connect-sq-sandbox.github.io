@@ -261,6 +261,28 @@ function Editor({ editor, plan, onClose, onSave, onRemovePerson, onRemoveWork })
   );
 }
 
+function DayTooltip({ anchor, name }) {
+  const tooltip = useRef(null);
+  useLayoutEffect(() => {
+    function place() {
+      const node = tooltip.current;
+      const cell = anchor.getBoundingClientRect();
+      const bounds = node.getBoundingClientRect();
+      const center = cell.left + (cell.width - bounds.width) / 2;
+      const left = Math.max(8, Math.min(center, window.innerWidth - bounds.width - 8));
+      const below = cell.bottom + 4;
+      const top = below + bounds.height <= window.innerHeight - 8
+        ? below : Math.max(8, cell.top - bounds.height - 4);
+      node.style.left = left + "px";
+      node.style.top = top + "px";
+    }
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [anchor, name]);
+  return createPortal(<div className="day-tooltip" role="tooltip" ref={tooltip}>{name}</div>, document.body);
+}
+
 export default function ConnectWbsPage() {
   const [plan, setPlan] = useState(loadPlan);
   const [view, setView] = useState("epic");
@@ -269,6 +291,7 @@ export default function ConnectWbsPage() {
   const [windowDays, setWindowDays] = useState({ first: 0, count: 20, atEnd: false });
   const [editor, setEditor] = useState(null);
   const [assignee, setAssignee] = useState(null);
+  const [dayTooltip, setDayTooltip] = useState(null);
   const [collapsed, setCollapsed] = useState(new Set());
   const [dragPreview, setDragPreview] = useState(null);
   const [dropPreview, setDropPreview] = useState(null);
@@ -559,9 +582,9 @@ export default function ConnectWbsPage() {
     ]));
   const groups = byPerson
     ? [...plan.people, ...(workForPeople.some(({ item }) => !item.personId) ? [{ id: "", name: "미배정", role: "" }] : [])]
-      .map((person) => ({ id: "person:" + (person.id || "unassigned"), title: person.name, badge: person.role,
+      .map((person) => ({ id: "person:" + (person.id || "unassigned"), badge: person.role,
         item: person, work: workForPeople.filter(({ item }) => item.personId === person.id) }))
-    : plan.epics.map((epic) => ({ id: "epic:" + epic.id, title: epic.name, item: epic,
+    : plan.epics.map((epic) => ({ id: "epic:" + epic.id, item: epic,
       work: plan.stories.filter((story) => story.epicId === epic.id).map((item) => ({ kind: "story", item })) }));
   const selection = dragPreview ? previewRange(dragPreview.from, dragPreview.to) : [];
 
@@ -575,6 +598,25 @@ export default function ConnectWbsPage() {
     </button>;
   }
 
+  function renderWorkName(kind, item, { isClosed, onToggle, context } = {}) {
+    const toggleLabel = kind === "story" ? " 하위 작업" : "";
+    return <span className="work-main">
+      {onToggle ? <button className="row-toggle" type="button" onClick={onToggle}
+        aria-expanded={!isClosed} aria-label={item.name + toggleLabel + (isClosed ? " 펼치기" : " 접기")}>
+        {isClosed ? <FiChevronRight /> : <FiChevronDown />}
+      </button> : <span className="row-toggle" aria-hidden="true" />}
+      <span className="group-icon" aria-hidden="true">
+        {kind === "epic" && <FiZap />}
+        {kind === "person" && <FiUsers />}
+      </span>
+      <button className="text-button work-name" type="button" title={item.name}
+        onClick={() => setEditor({ kind, item })} disabled={kind === "person" && !item.id}>{item.name}</button>
+      {item.jira && <a className="jira" href={item.jira} target="_blank" rel="noreferrer"
+        aria-label={item.name + " Jira"}><FiLink /></a>}
+      {context && <small className="work-context" title={context}>{context}</small>}
+    </span>;
+  }
+
   function renderDays(kind, item) {
     return <div className="cells">
       {visibleDays.map((date) => {
@@ -585,7 +627,13 @@ export default function ConnectWbsPage() {
           data-work-id={item.id} data-work-kind={kind} data-date={date}
           data-preview={isPreview ? dragPreview.activate ? "add" : "remove" : undefined}
           aria-pressed={planned} aria-label={item.name + " " + shortDate(date) + " 일정" + (item.due === date ? " · 기한" : "")}
-          onPointerDown={(event) => startPaint(event, kind, item.id, date, planned)}
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse" && !drag.current && !rowDrag.current) {
+              setDayTooltip({ anchor: event.currentTarget, name: item.name });
+            }
+          }}
+          onPointerLeave={() => setDayTooltip(null)}
+          onPointerDown={(event) => { setDayTooltip(null); startPaint(event, kind, item.id, date, planned); }}
           onClick={(event) => { if (event.detail === 0 || event.nativeEvent.pointerType === "touch") paint(kind, item.id, [date], !planned); }}>
           {item.due === date && <i className="milestone" aria-hidden="true" />}
           {isPreview && date === selection.at(-1) && selection.length > 1 &&
@@ -605,17 +653,13 @@ export default function ConnectWbsPage() {
         <div className={"grid-row story-row " + (kind === "subtask" ? "subtask-row" : "")}>
           <div className="fixed story-label" {...dropArea(kind, item.id)}>
             {!byPerson && grip(kind, item)}
-            <span className="story-main">
-              {childTasks.length > 0 && <button className="row-toggle" onClick={() => toggleGroup("story:" + item.id)}
-                aria-expanded={!isClosed} aria-label={item.name + (isClosed ? " 하위 작업 펼치기" : " 하위 작업 접기")}>
-                {isClosed ? <FiChevronRight /> : <FiChevronDown />}
-              </button>}
-              {item.jira && <a className="jira" href={item.jira} target="_blank" rel="noreferrer" aria-label={item.name + " Jira"}><FiLink /></a>}
-              <button className="text-button story-title" title={item.name} onClick={() => setEditor({ kind, item })}>{item.name}</button>
-              {byPerson && <small title={parent?.name}>{parent?.name}</small>}
-            </span>
+            {renderWorkName(kind, item, {
+              isClosed,
+              onToggle: childTasks.length ? () => toggleGroup("story:" + item.id) : undefined,
+              context: byPerson ? parent?.name : undefined,
+            })}
             {renderAssignee(kind, item)}
-            {!byPerson && kind === "story" && <button className="row-add text-button" type="button"
+            {!byPerson && kind === "story" && <button className="work-add row-add text-button" type="button"
               aria-label={item.name + " 하위 작업 추가"} title="하위 작업 추가"
               onClick={() => setEditor({ kind: "subtask", storyId: item.id })}><FiPlus /><span>하위 작업</span></button>}
             <span className="due">{shortDate(item.due)}</span>
@@ -656,12 +700,14 @@ export default function ConnectWbsPage() {
           </div>
           <div className="toolbar-actions">
             <button className="button" onClick={() => setEditor({ kind: "people" })}><FiUsers />인원 관리</button>
-            <button className="button primary" onClick={() => setEditor({ kind: "epic" })}><FiPlus />에픽 추가</button>
+            <button className="button primary work-add" type="button" aria-label="에픽 추가" title="에픽 추가"
+              onClick={() => setEditor({ kind: "epic" })}><FiPlus /><span>에픽</span></button>
           </div>
         </div>
       </div>
 
-      <div className="timeline-viewport" ref={viewport} onScroll={measureTimeline} tabIndex={0} aria-label="업무 일정, 평일">
+      <div className="timeline-viewport" ref={viewport}
+        onScroll={() => { setDayTooltip(null); measureTimeline(); }} tabIndex={0} aria-label="업무 일정, 평일">
         <div className="grid" ref={grid} data-panel-collapsed={!panelOpen || undefined}
           onPointerMove={(event) => { movePaint(event); moveRowDrag(event); }}
           onPointerUp={(event) => { endPaint(event, true); endRowDrag(event, true); }}
@@ -703,20 +749,15 @@ export default function ConnectWbsPage() {
                 <div className={"grid-row group-row" + (epic ? " epic-row" : "")}>
                   <div className="fixed group-label" {...(epic ? dropArea("epic", epic.id) : {})}>
                     {epic && grip("epic", epic)}
-                    <span className="group-main">
-                      <button className="icon-button plain toggle" onClick={() => toggleGroup(group.id)} aria-expanded={!isClosed} aria-label={group.title + (isClosed ? " 펼치기" : " 접기")}>
-                        {isClosed ? <FiChevronRight /> : <FiChevronDown />}
-                      </button>
-                      <span className="group-icon" aria-hidden="true">{byPerson ? <FiUsers /> : <FiZap />}</span>
-                      <button className="text-button group-name" onClick={() => setEditor({ kind: byPerson ? "person" : "epic", item: group.item })}
-                        disabled={byPerson && !group.item.id}>{group.title}</button>
-                      {group.badge && <span className="group-role">{group.badge}</span>}
-                      {epic?.jira && <a className="jira" href={epic.jira} target="_blank" rel="noreferrer" aria-label={epic.name + " Jira"}><FiLink /></a>}
-                    </span>
+                    {renderWorkName(epic ? "epic" : "person", group.item, {
+                      isClosed,
+                      onToggle: () => toggleGroup(group.id),
+                      context: group.badge,
+                    })}
                     {epic && renderAssignee("epic", epic)}
-                    {epic && <button className="text-button group-add" aria-label="스토리 추가" title="스토리 추가"
-                      onClick={() => addStory(epic.id)}><FiPlus /><span>스토리 추가</span></button>}
-                    <span className="group-due">{epic?.due ? shortDate(epic.due) : ""}</span>
+                    {epic && <button className="text-button work-add row-add" type="button" aria-label="스토리 추가" title="스토리 추가"
+                      onClick={() => addStory(epic.id)}><FiPlus /><span>스토리</span></button>}
+                    <span className="due">{epic?.due ? shortDate(epic.due) : ""}</span>
                   </div>
                   {epic ? renderDays("epic", epic) : <div className="group-track" />}
                 </div>
@@ -736,6 +777,7 @@ export default function ConnectWbsPage() {
         </div>
       </div>
 
+      {dayTooltip && <DayTooltip {...dayTooltip} />}
       <footer className="screen-footer">
         <span><span className="legend-cell" /> 클릭해서 켜기·끄기</span>
         <span>날짜 칸을 드래그해 여러 날 선택</span>

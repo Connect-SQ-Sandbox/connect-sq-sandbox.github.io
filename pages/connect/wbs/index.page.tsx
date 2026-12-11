@@ -314,6 +314,7 @@ function ConnectWbsBoard({ storage }) {
   const [dragPreview, setDragPreview] = useState(null);
   const [notice, setNotice] = useState("");
   const viewport = useRef(null);
+  const footer = useRef(null);
   const grid = useRef(null);
   const headings = useRef(null);
   const gridHeader = useRef(null);
@@ -375,9 +376,19 @@ function ConnectWbsBoard({ storage }) {
   }, [days]);
 
   useLayoutEffect(() => {
-    const observer = new ResizeObserver(measureTimeline);
-    observer.observe(viewport.current);
+    const timeline = viewport.current;
+    const statusBar = footer.current;
+    function reserveStatusBarSpace() {
+      timeline.style.marginBlockEnd = statusBar.getBoundingClientRect().height + "px";
+    }
+    reserveStatusBarSpace();
+    const observer = new ResizeObserver((entries) => {
+      if (entries.some(({ target }) => target === statusBar)) reserveStatusBarSpace();
+      measureTimeline();
+    });
+    observer.observe(timeline);
     observer.observe(headings.current);
+    observer.observe(statusBar, { box: "border-box" });
     return () => observer.disconnect();
   }, []);
 
@@ -772,7 +783,7 @@ function ConnectWbsBoard({ storage }) {
   }
 
   return (
-    <main className="wbs-app">
+    <main className="wbs-app wbs-board">
       {createPortal(<link rel="icon" type="image/svg+xml" href={goodocSymbol} />, document.head)}
       {createPortal(<div ref={rowPreview} className="row-drag-preview" aria-hidden="true" hidden />, document.body)}
       <header className="brand-bar">
@@ -895,12 +906,12 @@ function ConnectWbsBoard({ storage }) {
               </React.Fragment>
             );
           })}
-          {!groups.length && <div className="grid-row add-row"><div className="fixed add-label empty">등록된 {byPerson ? "사람이" : "에픽이"} 없습니다.</div><div /></div>}
+          {!groups.length && <div className="empty-schedule">등록된 {byPerson ? "사람이" : "에픽이"} 없습니다.</div>}
         </div>
       </div>
 
       {dayTooltip && <DayTooltip {...dayTooltip} />}
-      <footer className="screen-footer">
+      <footer className="screen-footer" ref={footer}>
         <span><span className="legend-cell" /> 클릭해서 켜기·끄기</span>
         <span className="schedule-range-legend">날짜 칸을 드래그해 여러 날 선택</span>
         {!byPerson && <span>맨 왼쪽 손잡이를 끌어 순서·소속 변경</span>}

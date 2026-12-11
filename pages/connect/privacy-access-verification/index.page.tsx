@@ -41,7 +41,7 @@ function VerificationNotice() {
 
       <section className="wva-panel wva-scope" aria-labelledby="wva-scope-title">
         <h2 id="wva-scope-title">본인확인 대상</h2>
-        <p>상세 열람을 신청하신 분께 이메일로 보내드린 링크에서 본인확인을 진행하실 수 있습니다.</p>
+        <p>상세 정보 열람을 신청해 주신 분들을 대상으로 정보 열람 진행을 도와드리고 있습니다.</p>
       </section>
 
       <section className="wva-panel wva-privacy" aria-labelledby="wva-privacy-title">
@@ -49,7 +49,7 @@ function VerificationNotice() {
         <dl>
           <div>
             <dt>목적</dt>
-            <dd>본인확인, 사고 대응 기록과의 대조, 열람 요청 처리 및 결과 안내</dd>
+            <dd>사고 시점 기록 열람 요청 처리 및 결과 안내</dd>
           </div>
           <div>
             <dt>항목</dt>

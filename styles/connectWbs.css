@@ -17,6 +17,10 @@ button svg, a svg, .group-icon svg { flex: none; width: 17px; height: 17px; }
 .brand-bar { --brand-logo-size: 28px; display: flex; align-items: center; gap: 8px; height: var(--brand-height); padding: 0 24px; border-bottom: 1px solid var(--line); background: var(--page-bg); }
 .app-icon { display: block; width: auto; height: var(--brand-logo-size); object-fit: contain; flex: none; }
 .brand-bar h1 { margin: 0; font-size: var(--brand-logo-size); line-height: 1.2; font-weight: 800; letter-spacing: -.045em; }
+.shared-actions { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap; }
+.shared-actions a { color: var(--accent); font-weight: 650; }
+.shared-actions .button, .shared-status .button { font-size: 13px; min-height: 32px; padding-inline: 8px; }
+.shared-status { display: flex; align-items: center; gap: 12px; padding: 8px 14px; font-size: 14px; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; height: var(--toolbar-height); gap: 12px; padding: 0 24px; font-size: var(--toolbar-font); }
 .toolbar button { font-size: inherit; }
 .toolbar button:disabled { opacity: .45; }

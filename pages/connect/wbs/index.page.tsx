@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { LuGripVertical, LuPanelLeftClose, LuPanelLeftOpen } from "react-icons/lu";
 import { addDays, calendarRange, dateIndex, daySize, firstOfMonth, isWeekday, monday, todayKey, toDate, weekLabel } from "./calendar.mjs";
 import { itemList, moveItem, resolveDrop, siblingDrop, workDepth, workRemovalIds } from "./hierarchy.mjs";
+import { useWbsPlan } from "./shared-sheet.mjs";
 import { FiBookmark, FiCalendar, FiCheck, FiChevronDown, FiChevronLeft, FiChevronRight, FiCopy, FiLayers, FiLink, FiPlus, FiSearch, FiUsers, FiX, FiZap } from "react-icons/fi";
 
 const storageKey = "connect-wbs-local-v1";
@@ -289,7 +290,19 @@ function DayTooltip({ anchor, name }) {
 }
 
 export default function ConnectWbsPage() {
-  const [plan, setPlan] = useState(loadPlan);
+  const storage = useWbsPlan(loadPlan, storageKey);
+  if (!storage.ready) return <main className="wbs-app">
+    <header className="brand-bar"><h1>굿WBS</h1></header>
+    <div className="shared-status" role="status">
+      {storage.message || "Google 시트에서 공용 일정을 불러오는 중입니다."}
+      {storage.status === "read-error" && <button className="button" onClick={storage.reload}>다시 시도</button>}
+    </div>
+  </main>;
+  return <ConnectWbsBoard storage={storage} />;
+}
+
+function ConnectWbsBoard({ storage }) {
+  const { plan, setPlan, shared, sheetUrl, status, message, retry, reload } = storage;
   const [view, setView] = useState("epic");
   const [panelOpen, setPanelOpen] = useState(true);
   const [today, setToday] = useState(todayKey);
@@ -300,7 +313,6 @@ export default function ConnectWbsPage() {
   const [collapsed, setCollapsed] = useState(new Set());
   const [dragPreview, setDragPreview] = useState(null);
   const [notice, setNotice] = useState("");
-  const [saveError, setSaveError] = useState(false);
   const viewport = useRef(null);
   const grid = useRef(null);
   const headings = useRef(null);
@@ -322,11 +334,6 @@ export default function ConnectWbsPage() {
     else weeks.push({ start, index, span: 1 });
   });
   const byPerson = view === "person";
-
-  useEffect(() => {
-    try { localStorage.setItem(storageKey, JSON.stringify(plan)); }
-    catch { setSaveError(true); }
-  }, [plan]);
 
   useEffect(() => {
     let timer;
@@ -771,7 +778,16 @@ export default function ConnectWbsPage() {
       <header className="brand-bar">
         <img className="app-icon" src={goodocSymbol} alt="" width="15" height="28" />
         <h1>굿WBS</h1>
+        {shared && <div className="shared-actions">
+          <a href={sheetUrl} target="_blank" rel="noreferrer">공용 시트</a>
+          <button type="button" className="button" onClick={reload}
+            disabled={status === "loading" || status === "saving"}>새로고침</button>
+        </div>}
       </header>
+      {shared && message && <div className="shared-status" role="alert">
+        {message}
+        {status === "write-error" && <button type="button" className="button" onClick={retry}>다시 저장</button>}
+      </div>}
       <div className="toolbar">
         <div className="period-controls">
           <button className="icon-button panel-toggle" type="button" aria-expanded={panelOpen}
@@ -889,7 +905,9 @@ export default function ConnectWbsPage() {
         <span className="schedule-range-legend">날짜 칸을 드래그해 여러 날 선택</span>
         {!byPerson && <span>맨 왼쪽 손잡이를 끌어 순서·소속 변경</span>}
         <span><i className="milestone" aria-hidden="true" /> 기한</span>
-        <span className="status" role="status">{saveError ? "브라우저 저장을 사용할 수 없습니다." : notice}</span>
+        <span className="status" role="status">{message || (shared
+          ? ({ saving: "시트에 저장 중", loading: "시트에서 불러오는 중", saved: "시트 연결됨" }[status] || "")
+          : notice)}</span>
       </footer>
 
       {editor?.kind === "date" && <DateEditor start={firstDay} min={min} max={max} onClose={() => setEditor(null)}

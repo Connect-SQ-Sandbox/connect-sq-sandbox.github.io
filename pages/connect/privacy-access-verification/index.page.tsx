@@ -36,7 +36,7 @@ function VerificationNotice() {
     <>
       <div className="wv-intro wva-intro">
         <p>이번 개인정보 유출로 불편과 걱정을 드린 점 진심으로 사과드립니다.</p>
-        <p>PASS로 본인확인을 완료하시면, 신청하신 개인정보 유출 상세 내역의 열람 방법을 이메일로 안내해 드리겠습니다.</p>
+        <p>PASS로 본인확인을 완료하시면, 신청하신 개인정보 유출 상세 내역 열람에 대해 이메일로 안내해 드리겠습니다.</p>
       </div>
 
       <section className="wva-panel wva-scope" aria-labelledby="wva-scope-title">

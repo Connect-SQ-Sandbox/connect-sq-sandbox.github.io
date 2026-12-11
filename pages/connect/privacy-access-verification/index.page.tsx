@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-type Step = 'notice' | 'authenticating' | 'failure' | 'request' | 'submitted';
+type Step = 'notice' | 'authenticating' | 'failure' | 'verified';
 type PassResult = 'success' | 'failure' | 'cancel';
 
 const messageType = 'privacy-access-pass-preview';
@@ -36,12 +36,12 @@ function VerificationNotice() {
     <>
       <div className="wv-intro wva-intro">
         <p>이번 개인정보 유출로 불편과 걱정을 드린 점 진심으로 사과드립니다.</p>
-        <p>PASS로 본인확인을 완료하시면 이번 사고로 유출된 고객님의 개인정보 상세 내역을 열람 신청하실 수 있습니다.</p>
+        <p>PASS로 본인확인을 완료하시면, 신청하신 개인정보 유출 상세 내역의 열람 방법을 이메일로 안내해 드리겠습니다.</p>
       </div>
 
       <section className="wva-panel wva-scope" aria-labelledby="wva-scope-title">
-        <h2 id="wva-scope-title">처리 범위</h2>
-        <p>이번 사고와 관련해 고객님 본인의 유출 상세 내역 열람 요청을 접수하고 처리합니다.</p>
+        <h2 id="wva-scope-title">본인확인 대상</h2>
+        <p>상세 열람을 신청하신 분께 이메일로 보내드린 링크에서 본인확인을 진행하실 수 있습니다.</p>
       </section>
 
       <section className="wva-panel wva-privacy" aria-labelledby="wva-privacy-title">
@@ -86,7 +86,7 @@ function AccessVerification() {
       popup.current = null;
       if (result === 'success') {
         setAgreed(false);
-        setStep('request');
+        setStep('verified');
       } else {
         setStep('failure');
       }
@@ -174,24 +174,14 @@ function AccessVerification() {
           </>
         )}
 
-        {step === 'request' && (
+        {step === 'verified' && (
           <>
-            <h1 ref={heading} tabIndex={-1}>유출 내역 상세 열람 신청</h1>
-            <p className="wv-intro">본인확인이 완료되었습니다. 열람을 신청하시면 확인 후 결과를 안내해 드립니다.</p>
-            <section className="wva-panel wva-scope" aria-label="신청 안내">
-              <p>이 화면은 인증 다음 단계의 예시입니다.</p>
+            <h1 ref={heading} tabIndex={-1}>본인확인이 완료되었습니다</h1>
+            <p className="wv-intro">개인정보 유출로 걱정을 드리고, 본인확인까지 부탁드리게 되어 진심으로 죄송합니다.</p>
+            <section className="wva-panel wva-scope" aria-labelledby="wva-next-title">
+              <h2 id="wva-next-title">열람 안내 메일</h2>
+              <p>열람 신청 시 확인한 이메일 주소로 열람 방법을 보내드리겠습니다.</p>
             </section>
-            <button className="wv-primary" type="button" onClick={() => setStep('submitted')}>
-              상세 열람 신청
-            </button>
-          </>
-        )}
-
-        {step === 'submitted' && (
-          <>
-            <h1 ref={heading} tabIndex={-1}>가상 열람 요청이 접수되었습니다</h1>
-            <p className="wv-intro">체험이 완료되었습니다.</p>
-            <button className="wv-primary" type="button" onClick={startOver}>처음으로</button>
           </>
         )}
       </main>

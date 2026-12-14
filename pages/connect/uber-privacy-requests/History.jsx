@@ -43,7 +43,7 @@ export function HistoryDetail({record:r,onClose,onAction}) {
     </dl>
     <section className="section"><h3>완료 알림</h3>
       <div className="actionline"><b>{noticeLabel(r)}</b>
-        {!r.notified&&<button onClick={()=>onAction('notice')}>수동 발송 완료 기록</button>}</div>
+        <a className="link" href="./uber-email-management.html">이메일 발송 관리</a></div>
       {r.legacyNotice&&!r.notified&&<p>기존 수동 안내 이력에는 알림 발송 여부가 기록되지 않았습니다.</p>}
       {r.notified&&<dl className="receipt-meta"><dt>발송 기록 시각 (KST)</dt><dd>{when(r.noticeAt)}</dd><dt>기록 담당자</dt><dd>{r.noticeBy || '미기록'}</dd></dl>}
     </section>

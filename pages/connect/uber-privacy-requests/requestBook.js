@@ -84,10 +84,10 @@ export function restoreBook(saved) {
 export function applyRequest(book, id, action, value, time) {
   const receipt = book.history[id];
   if (receipt) {
-    let next;
-    if (action === 'notice' && !receipt.notified) next = {...receipt,notified:true,noticeAt:time,noticeBy:operator};
-    if (['deviceAck','vendorAck'].includes(action) && receipt[action] === false) next = {...receipt,[action]:true};
-    return next ? {...book,history:{...book.history,[id]:next}} : book;
+    if (['deviceAck','vendorAck'].includes(action) && receipt[action] === false) {
+      return {...book,history:{...book.history,[id]:{...receipt,[action]:true}}};
+    }
+    return book;
   }
   if (!byId[id]) return book;
   const state = transition(book.states[id] || start(byId[id]),action,value,time);

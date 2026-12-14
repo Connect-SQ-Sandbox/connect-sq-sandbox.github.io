@@ -11,7 +11,7 @@ export const SHARED_CSS = ['styles/globals.css', 'styles/connectShell.css', 'sty
 export const SCREEN_CSS = {
   'wbs': ['styles/connectWbs.css'],
   'hospital-consent': ['styles/hospitalConsent.css'],
-  'withdrawal-verification': ['styles/withdrawalVerification.css'],
+  'withdrawal-verification': ['styles/withdrawalVerification.css', 'styles/privacyAccessVerification.css'],
   'privacy-access-verification': ['styles/withdrawalVerification.css', 'styles/privacyAccessVerification.css'],
   'uber-privacy-requests': ['styles/uberPrivacyRequests.css'],
   'uber-email-management': ['styles/uberPrivacyRequests.css', 'styles/uberEmailManagement.css'],

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { MdInfoOutline, MdMenu, MdSearch, MdBrightness6 } from 'react-icons/md';
 import Sidebar from '../uber-privacy-requests/Sidebar';
 
@@ -12,11 +12,13 @@ type Request = {
   check: string;
   recipient: string;
 };
+type MailContent = { recipient: string; subject: string; body: string };
 type Email = {
   id: string;
   result: Result;
   method: '자동' | '수동';
   sentAt: string;
+  content?: MailContent;
 };
 
 const completeWithConsent: Result = '완료 · 병원 동의 유지';
@@ -26,17 +28,17 @@ const requests: Request[] = [
   {
     id: 'MAIL-021', result: completeWithoutConsent, reason: '수신자 확인 필요',
     prompt: '원요청의 회신 주소와 수신자를 대조해 주세요.', check: '수신자 확인 완료',
-    recipient: 'a***@example.com',
+    recipient: 'review-a@example.com',
   },
   {
     id: 'MAIL-022', result: completeWithConsent, reason: '동의 내역 확인 필요',
     prompt: '수신자와 병원 동의 내역을 대조해 주세요.', check: '수신자·동의 내역 확인 완료',
-    recipient: 'b***@example.com',
+    recipient: 'review-b@example.com',
   },
   {
     id: 'MAIL-023', result: onHold, reason: '진행 중 진료',
     prompt: '수신자와 보류 사유를 확인해 주세요. 이 메일은 현재 상태를 안내합니다.',
-    check: '수신자·보류 사유 확인 완료', recipient: 'c***@example.com',
+    check: '수신자·보류 사유 확인 완료', recipient: 'review-c@example.com',
   },
 ];
 
@@ -88,6 +90,11 @@ export default function EmailManagement() {
   const [selection, setSelection] = useState(requests.find(request => !sent.some(email => email.id === request.id))?.id || '');
   const [historyId, setHistoryId] = useState('');
   const [checked, setChecked] = useState(false);
+  const [drafts, setDrafts] = useState<Record<string, MailContent>>({});
+  const [editing, setEditing] = useState<MailContent | null>(null);
+  const [editError, setEditError] = useState('');
+  const detailTitle = useRef<HTMLHeadingElement>(null);
+  const focusSentDetail = useRef(false);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('');
   const [message, setMessage] = useState('');
@@ -99,35 +106,77 @@ export default function EmailManagement() {
     catch { /* The demo still works when browser storage is unavailable. */ }
   }, [sent]);
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : ''; }, [dark]);
+  useEffect(() => {
+    if (tab === 'history' && focusSentDetail.current) {
+      focusSentDetail.current = false;
+      detailTitle.current?.focus();
+    }
+  }, [tab, historyId]);
 
   const pending = requests.filter(request => !sent.some(email => email.id === request.id));
-  const history = [...sent, ...initialHistory].sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt));
+  const history = [...sent, ...initialHistory];
   const query = search.trim().toUpperCase();
   const matchingRequests = pending.filter(request => request.id.includes(query) && (!filter || request.reason === filter));
   const matchingHistory = history.filter(email => email.id.includes(query) && (!filter || email.method === filter));
-  const request = matchingRequests.find(row => row.id === selection);
-  const email = matchingHistory.find(row => row.id === historyId);
-  const preview = request ? getMessage(request.result) : null;
+  const request = tab === 'pending' ? matchingRequests.find(row => row.id === selection) : undefined;
+  const email = tab === 'history' ? matchingHistory.find(row => row.id === historyId) : undefined;
+  const preview = request ? drafts[request.id] ?? { recipient: request.recipient, ...getMessage(request.result) } : null;
+
+  function closeEditor() {
+    setEditing(null);
+    setEditError('');
+    setChecked(false);
+  }
+
+  function startEdit() {
+    if (!preview) return;
+    setEditing({ ...preview });
+    setChecked(false);
+    setMessage('');
+  }
+
+  function saveEdit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!request || !editing) return;
+    const content = {
+      recipient: editing.recipient.trim(),
+      subject: editing.subject.trim(),
+      body: editing.body.trim(),
+    };
+    if (!content.subject || !content.body) {
+      setEditError('메일 제목과 본문을 입력해 주세요.');
+      return;
+    }
+    setDrafts(previous => ({ ...previous, [request.id]: content }));
+    closeEditor();
+    setMessage('수정 내용을 저장했습니다. 수신자와 본문을 다시 확인해 주세요.');
+  }
 
   function chooseTab(next: Tab) {
     if (next === tab) return;
     setTab(next);
     setSearch('');
     setFilter('');
-    setChecked(false);
+    closeEditor();
     setMessage('');
   }
 
   function send() {
-    if (!request || !checked) return;
+    if (!request || !preview || !checked || editing) return;
     const receipt: Email = {
-      id: request.id, result: request.result, method: '수동', sentAt: new Date().toISOString(),
+      id: request.id, result: request.result, method: '수동', sentAt: new Date().toISOString(), content: preview,
     };
     setSent(previous => previous.some(item => item.id === receipt.id) ? previous : [receipt, ...previous]);
+    setDrafts(previous => {
+      const next = { ...previous };
+      delete next[receipt.id];
+      return next;
+    });
+    setSelection(pending.find(row => row.id !== request.id)?.id || '');
+    chooseTab('history');
+    focusSentDetail.current = true;
     setHistoryId(receipt.id);
-    setSelection(matchingRequests.find(row => row.id !== request.id)?.id || '');
-    setChecked(false);
-    setMessage(receipt.id + ' 모의 발송을 완료했습니다. 발송 내역에서 확인할 수 있습니다.');
+    setMessage(receipt.id + ' 모의 발송을 완료했습니다.');
   }
 
   return <div className="mail-demo">
@@ -160,9 +209,9 @@ export default function EmailManagement() {
         <section className="mail-list" aria-label={tabLabels[tab]}>
           <div className="mail-filters">
             <label className="mail-search"><MdSearch size={20} aria-hidden="true" /><input aria-label="요청 ID 검색" value={search}
-              placeholder="요청 ID 검색" onChange={event => { setSearch(event.target.value); setChecked(false); }} /></label>
+              placeholder="요청 ID 검색" onChange={event => { setSearch(event.target.value); closeEditor(); }} /></label>
             <select aria-label={tab === 'pending' ? '확인 사유' : '발송 방식'} value={filter}
-              onChange={event => { setFilter(event.target.value); setChecked(false); }}>
+              onChange={event => { setFilter(event.target.value); closeEditor(); }}>
               <option value="">{tab === 'pending' ? '전체 사유' : '전체 방식'}</option>
               {(tab === 'pending' ? requests.map(row => row.reason) : ['자동', '수동']).map(label => <option key={label}>{label}</option>)}
             </select>
@@ -171,7 +220,7 @@ export default function EmailManagement() {
             <thead><tr><th scope="col">요청 ID</th><th scope="col">{tab === 'pending' ? '처리 결과' : '발송 방식'}</th>
               <th scope="col">{tab === 'pending' ? '확인 사유' : '발송 상태'}</th></tr></thead>
             <tbody>{tab === 'pending' ? matchingRequests.map(row => (
-              <tr key={row.id} className={request?.id === row.id ? 'selected' : ''} onClick={() => { setSelection(row.id); setChecked(false); setMessage(''); }}>
+              <tr key={row.id} className={request?.id === row.id ? 'selected' : ''} onClick={() => { if (row.id !== selection) { setSelection(row.id); closeEditor(); setMessage(''); } }}>
                 <td><button type="button" className="mail-id" aria-pressed={request?.id === row.id}>{row.id}</button></td>
                 <td><span className={'badge ' + (row.result === onHold ? 'amber' : 'green')}>{row.result === onHold ? '처리 보류' : '처리 완료'}</span></td>
                 <td>{row.reason}</td>
@@ -189,7 +238,7 @@ export default function EmailManagement() {
 
         <section className="mail-detail" aria-labelledby="review-title">
           <header className="mail-detail-title">
-            <h2 id="review-title">{tab === 'pending' ? '메일 검토' : '발송 상세'}</h2>
+            <h2 id="review-title" ref={detailTitle} tabIndex={-1}>{tab === 'pending' ? '메일 검토' : '발송 상세'}</h2>
             {(request || email) && <span>{request?.id ?? email?.id}</span>}
           </header>
           {request && preview ? <>
@@ -198,14 +247,33 @@ export default function EmailManagement() {
               <div><dt>발송 상태</dt><dd><span className="badge blue">수동 확인 필요</span></dd></div>
             </dl>
             <div className="mail-alert"><MdInfoOutline size={21} aria-hidden="true" />{request.prompt}</div>
-            <dl className="mail-preview">
-              <div><dt>수신자</dt><dd>{request.recipient}</dd></div>
-              <div><dt>메일 제목</dt><dd>{preview.subject}</dd></div>
-              <div><dt>메일 내용</dt><dd className="mail-body">{preview.body}</dd></div>
-            </dl>
+            {editing ? (
+              <form className="mail-edit-form" id="mail-edit-form" onSubmit={saveEdit} autoComplete="off">
+                <p className="mail-edit-hint">공개 시안에는 가상 이메일과 문구를 사용해 주세요.</p>
+                <label><span>수신자</span><input type="email" name="recipient" required maxLength={254} autoFocus spellCheck={false}
+                  value={editing.recipient} onChange={event => setEditing({ ...editing, recipient: event.target.value })} /></label>
+                <label><span>메일 제목</span><input name="subject" required maxLength={180}
+                  value={editing.subject} onChange={event => setEditing({ ...editing, subject: event.target.value })} /></label>
+                <label><span>메일 본문</span><textarea name="body" required maxLength={5000} rows={6}
+                  value={editing.body} onChange={event => setEditing({ ...editing, body: event.target.value })} /></label>
+                {editError && <p className="mail-edit-error" role="alert">{editError}</p>}
+              </form>
+            ) : (
+              <dl className="mail-preview">
+                <div><dt>수신자</dt><dd>{preview.recipient}</dd></div>
+                <div><dt>메일 제목</dt><dd>{preview.subject}</dd></div>
+                <div><dt>메일 본문</dt><dd className="mail-body">{preview.body}</dd></div>
+              </dl>
+            )}
             <footer className="mail-actions">
-              <label><input type="checkbox" checked={checked} onChange={event => setChecked(event.target.checked)} />{request.check}</label>
-              <button type="button" className="primary" disabled={!checked} onClick={send}>확인 후 발송</button>
+              {!editing && <label><input type="checkbox" checked={checked} onChange={event => setChecked(event.target.checked)} />{request.check}</label>}
+              <div className="mail-action-buttons">
+                {editing ? <>
+                  <button type="button" onClick={closeEditor}>취소</button>
+                  <button type="submit" form="mail-edit-form">수정 저장</button>
+                </> : <button type="button" onClick={startEdit}>수정</button>}
+                <button type="button" className="primary" disabled={!checked || !!editing} onClick={send}>확인 후 발송</button>
+              </div>
             </footer>
           </> : email ? (
             <dl className="mail-preview mail-history-detail">
@@ -213,6 +281,11 @@ export default function EmailManagement() {
               <div><dt>메일 유형</dt><dd>{email.result === onHold ? '보류 안내' : email.result}</dd></div>
               <div><dt>발송 방식</dt><dd>{email.method}</dd></div>
               <div><dt>발송 시각</dt><dd>{timeFormatter.format(new Date(email.sentAt))} KST</dd></div>
+              {email.content && <>
+                <div><dt>수신자</dt><dd>{email.content.recipient}</dd></div>
+                <div><dt>메일 제목</dt><dd>{email.content.subject}</dd></div>
+                <div><dt>메일 본문</dt><dd className="mail-body">{email.content.body}</dd></div>
+              </>}
             </dl>
           ) : <p className="mail-empty">{tab === 'pending' ? '왼쪽 목록에서 검토할 요청을 선택해 주세요.' : '왼쪽 목록에서 발송 건을 선택해 주세요.'}</p>}
         </section>

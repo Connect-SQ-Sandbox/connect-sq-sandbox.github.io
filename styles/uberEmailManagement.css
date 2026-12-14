@@ -112,3 +112,18 @@
   .mail-preview > div { grid-template-columns: 70px minmax(0, 1fr); }
   .mail-actions { gap: 12px; }
 }
+
+.mail-edit-form { margin-top: 10px; }
+.mail-edit-hint { padding: 4px 7px 6px; color: var(--muted); font-size: 13px; }
+.mail-edit-form > label { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: baseline; gap: 12px; padding: 9px 7px; border-bottom: 1px solid var(--mail-border); }
+.mail-edit-form > label > span { color: var(--muted); }
+.mail-edit-form input, .mail-edit-form textarea {
+  width: 100%; min-width: 0; padding: 8px 10px; color: var(--text); font: inherit; line-height: 1.55;
+  background: var(--input); border: 1px solid var(--mail-border); border-radius: 5px;
+}
+.mail-edit-form textarea { resize: vertical; min-height: 128px; }
+.mail-edit-error { color: #ac2632; padding: 10px 7px; }
+.mail-action-buttons { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.mail-detail-title h2:focus { outline: none; }
+@media (max-width: 1120px) { .mail-edit-form > label { grid-template-columns: 85px minmax(0, 1fr); } }
+@media (max-width: 540px) { .mail-edit-form > label { grid-template-columns: 70px minmax(0, 1fr); } }

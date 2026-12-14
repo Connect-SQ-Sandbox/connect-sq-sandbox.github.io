@@ -37,6 +37,7 @@
 }
 .mail-list { min-width: 0; padding: 19px 13px 10px; border-right: 1px solid var(--mail-border); }
 .mail-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(118px, .56fr); gap: 12px; margin-bottom: 32px; }
+.mail-filters-search-only { grid-template-columns: minmax(0, 1fr); }
 .mail-search {
   min-width: 0;
   height: 44px;

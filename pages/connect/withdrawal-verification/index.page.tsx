@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-type VerificationState = 'ready' | 'pending' | 'success' | 'failure';
+type VerificationState = 'ready' | 'pending' | 'email' | 'success' | 'failure';
 type DemoResult = 'success' | 'failure';
 
+const logo = require('../../../assets/curation-price/goodoc-logo.svg');
 const resultType = 'pass-preview-result';
 const previewTimeoutMs = 120_000;
-const noticeCacheKey = 'withdrawal-notice-v3-agreed';
+const noticeCacheKey = 'withdrawal-notice-v4-agreed';
 
 function getCachedAgreement() {
   try {
@@ -45,6 +46,31 @@ function PassPreviewPopup() {
   );
 }
 
+function ResultEmailForm({ onComplete }: { onComplete: () => void }) {
+  const [email, setEmail] = useState('');
+  const [touched, setTouched] = useState(false);
+  const valid = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email.trim());
+  const showError = touched && !valid;
+
+  return (
+    <form className="wv-email-form" autoComplete="off" noValidate onSubmit={event => {
+      event.preventDefault();
+      if (valid) onComplete();
+    }}>
+      <label htmlFor="wv-result-email">이메일 주소</label>
+      <p id="wv-email-guide">회원 탈퇴·개인정보 파기 결과를 받으실 이메일 주소를 입력해 주세요.</p>
+      <input id="wv-result-email" type="email" placeholder="example@email.com" autoCapitalize="none"
+        spellCheck={false} required maxLength={254} value={email} onChange={event => setEmail(event.target.value)}
+        onBlur={() => setTouched(true)} aria-invalid={showError}
+        aria-describedby={showError ? 'wv-email-guide wv-email-error' : 'wv-email-guide'} />
+      {showError && <p id="wv-email-error" role="alert">
+        {email.trim() ? '이메일 주소를 올바른 형식으로 입력해 주세요.' : '이메일 주소를 입력해 주세요.'}
+      </p>}
+      <button type="submit" className="wv-primary" disabled={!valid}>확인</button>
+    </form>
+  );
+}
+
 function VerificationPage() {
   const [state, setState] = useState<VerificationState>('ready');
   const [agreed, setAgreed] = useState(getCachedAgreement);
@@ -52,7 +78,7 @@ function VerificationPage() {
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    if (state === 'success' || state === 'failure') heading.current?.focus();
+    if (state === 'email' || state === 'success' || state === 'failure') heading.current?.focus();
   }, [state]);
 
   useEffect(() => {
@@ -65,7 +91,7 @@ function VerificationPage() {
         cacheAgreement(false);
         setAgreed(false);
       }
-      setState(result);
+      setState(result === 'success' ? 'email' : 'failure');
     }
 
     function readResult(event: MessageEvent) {
@@ -105,9 +131,15 @@ function VerificationPage() {
   return (
     <div className="wv-page" lang="ko">
       <header className="wv-header">
-        <span className="wv-brand">goodoc</span>
+        <img src={logo} width="100" alt="굿닥" />
       </header>
       <main className="wv-main">
+        {state === 'email' && (
+          <>
+            <h1 ref={heading} tabIndex={-1}>처리 결과를 받을 이메일 주소</h1>
+            <ResultEmailForm onComplete={() => setState('success')} />
+          </>
+        )}
         {state === 'success' && (
           <>
             <h1 ref={heading} tabIndex={-1}>본인확인이 완료되었습니다</h1>
@@ -134,7 +166,7 @@ function VerificationPage() {
         {(state === 'ready' || state === 'pending') && (
           <>
             <h1>굿닥 회원 탈퇴 및 개인정보 파기를 위한 본인인증</h1>
-            <p className="wv-intro">안내에 동의하고 PASS 본인확인을 완료하면 탈퇴 또는 개인정보 파기 요청이 접수됩니다.</p>
+            <p className="wv-intro">PASS로 본인확인을 마친 뒤 회원 탈퇴·개인정보 파기 결과를 받으실 이메일 주소를 입력해 주세요.</p>
 
             <section className="wv-card" aria-labelledby="wv-notice-title">
               <h2 id="wv-notice-title">탈퇴 및 개인정보 파기 안내</h2>
@@ -155,22 +187,22 @@ function VerificationPage() {
             </section>
 
             <section className="wv-card" aria-labelledby="wv-privacy-title">
-              <h2 id="wv-privacy-title">개인정보 수집·이용 안내</h2>
+              <h2 id="wv-privacy-title">본인확인을 위한 개인정보 수집 및 이용 동의</h2>
               <dl className="wv-notice">
                 <div>
-                  <dt>수집·이용 목적</dt>
+                  <dt>1. 개인정보 수집 및 이용 목적</dt>
                   <dd>탈퇴·개인정보 파기 요청 접수, 본인과 처리 대상 확인, 요청 처리 및 결과 안내</dd>
                 </div>
                 <div>
-                  <dt>수집 항목</dt>
-                  <dd>이름, 휴대전화번호, 동의 여부와 일시. 생년월일·성별이 추가로 필요한 경우에는 별도로 안내합니다.</dd>
+                  <dt>2. 수집 및 이용 개인정보</dt>
+                  <dd>암호화된 이름, 암호화된 휴대전화번호, 암호화된 생년월일, 암호화된 성별, 암호화된 이메일 주소, 동의 여부와 일시</dd>
                 </div>
                 <div>
-                  <dt>보유기간 및 파기</dt>
+                  <dt>3. 개인정보 수집 및 이용 보유 기간</dt>
                   <dd>수집한 날부터 요청 처리와 최종 결과 안내를 마칠 때까지 보관합니다. 먼저 필요가 없어진 정보는 그때 지체 없이 파기합니다. 법령상 보존 의무가 있는 정보는 정해진 기간 동안 분리 보관합니다.</dd>
                 </div>
                 <div>
-                  <dt>동의 거부권</dt>
+                  <dt>4. 동의 거부 안내</dt>
                   <dd>동의를 거부할 수 있습니다. 동의하지 않으면 이 화면에서 PASS 본인확인을 진행할 수 없으며, 굿닥 고객지원으로 요청하실 수 있습니다.</dd>
                 </div>
               </dl>
@@ -194,7 +226,7 @@ function VerificationPage() {
           </>
         )}
 
-        <p className="wv-preview-note">검토용 시안입니다. 실제 인증이나 요청 처리는 진행되지 않습니다.</p>
+        <p className="wv-preview-note">검토용 시안입니다. 실제 인증과 요청 처리는 진행되지 않습니다. 시안에는 테스트 이메일을 사용해 주세요.</p>
       </main>
     </div>
   );

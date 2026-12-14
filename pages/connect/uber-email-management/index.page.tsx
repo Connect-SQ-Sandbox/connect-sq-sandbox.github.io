@@ -5,10 +5,13 @@ import Sidebar from '../uber-privacy-requests/Sidebar';
 type Result = '완료 · 병원 동의 유지' | '완료 · 남은 병원 동의 없음';
 type Tab = 'pending' | 'history';
 type Recipient = { recipientName: string; recipient: string };
+type ConsentResponse = { hospital: string; title: string; respondedAt: string };
 type Request = Recipient & {
   id: string;
   result: Result;
   requestedAt: number;
+  recipientSource: 'request' | 'legacy';
+  consents: ConsentResponse[];
   reason: string;
   prompt: string;
   check: string;
@@ -28,15 +31,29 @@ const completeWithoutConsent: Result = '완료 · 남은 병원 동의 없음';
 const day = 24 * 60 * 60 * 1000;
 const storageKey = 'platform-demo-email-history-v1';
 const sampleTime = demoStartedAt();
+const timeFormatter = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+const exampleConsents41: ConsentResponse[] = [
+  { hospital: '예시 의료기관 A', title: '개인정보 수집 및 이용 동의', respondedAt: '2026-11-20T10:12:00+09:00' },
+];
+const exampleConsents42: ConsentResponse[] = [
+  { hospital: '예시 의료기관 A', title: '민감정보 처리 동의', respondedAt: '2026-11-23T14:37:00+09:00' },
+  { hospital: '예시 의료기관 B', title: '개인정보 수집 및 이용 동의', respondedAt: '2026-11-26T09:25:00+09:00' },
+];
+const exampleConsents = [...exampleConsents41, ...exampleConsents42];
 const requests: Request[] = [
   {
-    id: 'MAIL-021', result: completeWithoutConsent, reason: '수신자 확인 필요',
-    prompt: '원요청의 회신 주소와 수신자를 대조해 주세요.', check: '수신자 확인 완료',
+    id: 'MAIL-021', result: completeWithoutConsent, reason: '발송 전 확인',
+    recipientSource: 'request', consents: [],
+    prompt: '이 요청에 등록된 결과 수신 이메일입니다. 발송 전 본문을 확인해 주세요.', check: '발송 전 확인 완료',
     recipientName: '가상요청 가람', recipient: 'review-a@example.com', requestedAt: sampleTime - 11 * day,
   },
   {
-    id: 'MAIL-022', result: completeWithConsent, reason: '동의 내역 확인 필요',
-    prompt: '수신자와 병원 동의 내역을 대조해 주세요.', check: '수신자·동의 내역 확인 완료',
+    id: 'MAIL-022', result: completeWithConsent, reason: '동의 내역 검토',
+    recipientSource: 'legacy', consents: exampleConsents,
+    prompt: '기존 접수에서 확인한 수신자입니다. 4.1·4.2에서 확인된 병원 동의 내역이 본문에 들어 있습니다.',
+    check: '수신자·동의 내역 확인 완료',
     recipientName: '가상요청 나래', recipient: 'review-b@example.com', requestedAt: sampleTime - 3 * day,
   },
 ];
@@ -45,17 +62,17 @@ const initialHistory: Email[] = [
   {
     id: 'MAIL-018', result: completeWithConsent, requestedAt: sampleTime - 3 * day,
     sentAt: new Date(sampleTime - day / 2).toISOString(),
-    content: { recipientName: '가상접수 라온', recipient: 'sent-a@example.com', ...getMessage(completeWithConsent) },
+    content: { recipientName: '가상접수 라온', recipient: 'sent-a@example.com', ...getMessage(exampleConsents) },
   },
   {
     id: 'MAIL-017', result: completeWithoutConsent, requestedAt: sampleTime - 11 * day,
     sentAt: new Date(sampleTime - day / 2).toISOString(),
-    content: { recipientName: '가상접수 마루', recipient: 'sent-b@example.com', ...getMessage(completeWithoutConsent) },
+    content: { recipientName: '가상접수 마루', recipient: 'sent-b@example.com', ...getMessage([]) },
   },
   {
     id: 'MAIL-016', result: completeWithoutConsent, requestedAt: sampleTime - 13 * day,
     sentAt: new Date(sampleTime - 12 * day).toISOString(),
-    content: { recipientName: '', recipient: '', ...getMessage(completeWithoutConsent) },
+    content: { recipientName: '', recipient: '', ...getMessage([]) },
     recipientPurged: true,
   },
 ];
@@ -93,18 +110,36 @@ function restoreHistory(): Email[] {
   return [...sent, ...initialHistory].map(email => purgeRecipient(email, Date.now()));
 }
 
-function getMessage(result: Result) {
+function formatConsents(consents: ConsentResponse[]) {
+  const hospitals = new Map<string, Map<string, string[]>>();
+  for (const { hospital, title, respondedAt } of consents) {
+    const titles = hospitals.get(hospital) ?? new Map<string, string[]>();
+    const dates = titles.get(title) ?? [];
+    dates.push(respondedAt);
+    titles.set(title, dates);
+    hospitals.set(hospital, titles);
+  }
+  return Array.from(hospitals, ([hospital, titles]) => [
+    hospital,
+    ...Array.from(titles, ([title, dates]) => [
+      '- ' + title,
+      ...dates.map(date => '  · 응답 일시 ' + formatTime(date)),
+    ].join('\n')),
+  ].join('\n')).join('\n\n');
+}
+
+function getMessage(consents: ConsentResponse[]) {
   const text = '요청하신 개인정보 파기 처리가 완료되었습니다.';
   return {
     subject: '[플랫폼] 개인정보 파기 처리 결과 안내',
-    body: result === completeWithConsent
-      ? text + '\n\n보관된 병원 약관 동의 내역\n예시 의료기관 A · 개인정보 수집 및 이용 동의 · 2026.11.20'
+    body: consents.length
+      ? text + '\n\n보관된 병원 약관 동의 내역\n\n' + formatConsents(consents)
       : text + '\n처리 후 확인된 병원 약관 동의 내역은 없습니다.',
   };
 }
 
 function draftFor(request: Request): MailContent {
-  return { recipientName: request.recipientName, recipient: request.recipient, ...getMessage(request.result) };
+  return { recipientName: request.recipientName, recipient: request.recipient, ...getMessage(request.consents) };
 }
 
 function purgeAt(email: Email) {
@@ -132,10 +167,6 @@ function purgeRecipient(email: Email, now: number): Email {
 function matchesQuery(id: string, name: string, query: string) {
   return id.includes(query) || name.toUpperCase().includes(query);
 }
-
-const timeFormatter = new Intl.DateTimeFormat('ko-KR', {
-  timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-});
 
 function formatTime(date: number | string) {
   return timeFormatter.format(new Date(date)) + ' KST';
@@ -190,6 +221,7 @@ export default function EmailManagement() {
   const request = tab === 'pending' ? matchingRequests.find(row => row.id === selection) : undefined;
   const email = tab === 'history' ? matchingHistory.find(row => row.id === historyId) : undefined;
   const preview = request ? drafts[request.id] ?? draftFor(request) : null;
+  const registeredRecipient = request?.recipientSource === 'request';
 
   function closeEditor() {
     setEditing(null);
@@ -208,8 +240,8 @@ export default function EmailManagement() {
     event.preventDefault();
     if (!request || !editing) return;
     const content = {
-      recipientName: editing.recipientName.trim(),
-      recipient: editing.recipient.trim(),
+      recipientName: registeredRecipient ? request.recipientName : editing.recipientName.trim(),
+      recipient: registeredRecipient ? request.recipient : editing.recipient.trim(),
       subject: editing.subject.trim(),
       body: editing.body.trim(),
     };
@@ -220,7 +252,7 @@ export default function EmailManagement() {
     setDrafts(previous => ({ ...previous, [request.id]: content }));
     if (!matchesQuery(request.id, content.recipientName, query)) setSearch('');
     closeEditor();
-    setMessage('수정 내용을 저장했습니다. 수신자와 본문을 다시 확인해 주세요.');
+    setMessage('수정 내용을 저장했습니다. 발송 전에 변경 내용을 확인해 주세요.');
   }
 
   function chooseTab(next: Tab) {
@@ -320,16 +352,18 @@ export default function EmailManagement() {
               <div><dt>처리 결과</dt><dd><span className="badge green">{request.result}</span></dd></div>
               <div><dt>발송 상태</dt><dd><span className="badge blue">수동 확인 필요</span></dd></div>
               <div><dt>요청일</dt><dd>{formatTime(request.requestedAt)}</dd></div>
+              <div><dt>수신 주소 출처</dt><dd>{registeredRecipient ? '웹 요청에 등록된 주소' : '기존 접수에서 확인한 주소'}</dd></div>
             </dl>
             <div className="mail-alert"><MdInfoOutline size={21} aria-hidden="true" />{request.prompt}</div>
             {editing ? (
               <form className="mail-edit-form" id="mail-edit-form" onSubmit={saveEdit} autoComplete="off">
                 <p className="mail-edit-hint">공개 시안에는 가상 이메일과 문구를 사용해 주세요.</p>
-                <label><span>수신자 이름</span><input name="recipientName" required maxLength={100}
+                <label><span>수신자 이름</span><input name="recipientName" required maxLength={100} readOnly={registeredRecipient}
                   value={editing.recipientName} onChange={event => setEditing({ ...editing, recipientName: event.target.value })} /></label>
-                <label><span>수신자 이메일</span><input type="email" name="recipient" required maxLength={254} autoFocus spellCheck={false}
+                <label><span>수신자 이메일</span><input type="email" name="recipient" required maxLength={254}
+                  readOnly={registeredRecipient} autoFocus={!registeredRecipient} spellCheck={false}
                   value={editing.recipient} onChange={event => setEditing({ ...editing, recipient: event.target.value })} /></label>
-                <label><span>메일 제목</span><input name="subject" required maxLength={180}
+                <label><span>메일 제목</span><input name="subject" required maxLength={180} autoFocus={registeredRecipient}
                   value={editing.subject} onChange={event => setEditing({ ...editing, subject: event.target.value })} /></label>
                 <label><span id="mail-body-label">메일 본문</span><textarea name="body" aria-labelledby="mail-body-label" required maxLength={5000} rows={6}
                   value={editing.body} onChange={event => setEditing({ ...editing, body: event.target.value })} /></label>

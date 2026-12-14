@@ -7,7 +7,7 @@ import { useWbsPlan } from "./shared-sheet.mjs";
 import { FiBookmark, FiCalendar, FiCheck, FiChevronDown, FiChevronLeft, FiChevronRight, FiCopy, FiLayers, FiLink, FiPlus, FiSearch, FiUsers, FiX, FiZap } from "react-icons/fi";
 
 const storageKey = "connect-wbs-local-v1";
-const goodocSymbol = require("../../../assets/wbs/goodoc-symbol.svg");
+const campaignIcon = require("../../../assets/wbs/campaign.svg");
 const workIcons = { epic: FiZap, story: FiBookmark, subtask: FiCopy, person: FiUsers };
 const koreanNames = new Intl.Collator("ko");
 const weekBuffer = 10;
@@ -292,7 +292,7 @@ function DayTooltip({ anchor, name }) {
 export default function ConnectWbsPage() {
   const storage = useWbsPlan(loadPlan, storageKey);
   if (!storage.ready) return <main className="wbs-app">
-    <header className="brand-bar"><h1>굿WBS</h1></header>
+    <header className="brand-bar"><h1>Campaign</h1></header>
     <div className="shared-status" role="status">
       {storage.message || "Google 시트에서 공용 일정을 불러오는 중입니다."}
       {storage.status === "read-error" && <button className="button" onClick={storage.reload}>다시 시도</button>}
@@ -784,11 +784,11 @@ function ConnectWbsBoard({ storage }) {
 
   return (
     <main className="wbs-app wbs-board">
-      {createPortal(<link rel="icon" type="image/svg+xml" href={goodocSymbol} />, document.head)}
+      {createPortal(<link rel="icon" type="image/svg+xml" href={campaignIcon} />, document.head)}
       {createPortal(<div ref={rowPreview} className="row-drag-preview" aria-hidden="true" hidden />, document.body)}
       <header className="brand-bar">
-        <img className="app-icon" src={goodocSymbol} alt="" width="15" height="28" />
-        <h1>굿WBS</h1>
+        <img className="app-icon" src={campaignIcon} alt="" width="28" height="28" />
+        <h1>Campaign</h1>
         {shared && <div className="shared-actions">
           <a href={sheetUrl} target="_blank" rel="noreferrer">공용 시트</a>
           <button type="button" className="button" onClick={reload}

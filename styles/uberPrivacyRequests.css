@@ -65,3 +65,8 @@ button.dev-note-trigger {
 .affected th:not(:first-child),.affected td:not(:first-child) {text-align:right}
 .count-empty {padding:12px 0;color:var(--muted)}
 .message:empty {display:none}
+
+.subnav .subnav-link { display:flex; align-items:center; min-height:36px; padding-left:45px; color:var(--text); text-decoration:none; }
+.subnav .subnav-link:hover { background:var(--light); }
+.subnav .subnav-link[aria-current=page] { background:var(--light); color:var(--brand); font-weight:650; }
+.subnav .subnav-link:focus-visible { outline:2px solid var(--brand); outline-offset:-2px; }

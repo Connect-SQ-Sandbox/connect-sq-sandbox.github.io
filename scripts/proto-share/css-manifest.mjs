@@ -14,6 +14,7 @@ export const SCREEN_CSS = {
   'withdrawal-verification': ['styles/withdrawalVerification.css'],
   'privacy-access-verification': ['styles/withdrawalVerification.css', 'styles/privacyAccessVerification.css'],
   'uber-privacy-requests': ['styles/uberPrivacyRequests.css'],
+  'uber-email-management': ['styles/uberPrivacyRequests.css', 'styles/uberEmailManagement.css'],
   'desk-unified': ['styles/deskUnified.css'],
   'connect-unified': ['styles/connectUnified.css'],
   'neighbor-doctor': ['styles/neighborDoctor.css'],
@@ -58,6 +59,6 @@ export function resolveCssFiles(pagePath) {
   if (dir === 'kakao-spec-test') return ['styles/globals.css', ...screen];
   if (dir === 'kakao-realcode-test' || dir === 'withdrawal-verification' || dir === 'privacy-access-verification') return ['styles/globals.css', ...screen];
   // Faithful source clone: sandbox globals change rem sizing and source font metrics.
-  if (dir === 'partners-connect-preview' || dir === 'uber-privacy-requests' || dir === 'wbs' || dir === 'hospital-consent') return screen;
+  if (dir === 'partners-connect-preview' || dir === 'uber-privacy-requests' || dir === 'uber-email-management' || dir === 'wbs' || dir === 'hospital-consent') return screen;
   return [...SHARED_CSS, ...screen];
 }

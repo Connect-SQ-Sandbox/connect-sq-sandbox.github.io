@@ -54,7 +54,8 @@ function Finder({onClose,pick,history}){
  {found&&<div className="section">{found.length?found.map(f=><div className="actionline" key={f.id}><p>{f.gen} 태블릿 · {mask(f.name)} · {f.match==='multiple'?'후보 2건':'후보 1건'}</p><button onClick={()=>pick(f)}>접수 기록 대조</button></div>):'일치하는 환자 후보가 없습니다.'}</div>}</Modal>;
 }
 export default function PrivacyRequests(){
- const [book,setBook]=useRequestBook(),[text,setText]=useState(''),[rows,setRows]=useState([]),[picked,setPicked]=useState([]),[page,setPage]=useState(pages[2]),[menu,setMenu]=useState(false),[tab,setTab]=useState('requests'),[filter,setFilter]=useState('전체 상태');
+ const view=new URLSearchParams(window.location.search).get('view');
+ const [book,setBook]=useRequestBook(),[text,setText]=useState(''),[rows,setRows]=useState([]),[picked,setPicked]=useState([]),[page,setPage]=useState(pages[view==='users'?0:view==='membership'?1:2]),[menu,setMenu]=useState(false),[tab,setTab]=useState('requests'),[filter,setFilter]=useState('전체 상태');
  const [detail,setDetail]=useState(null),[historyId,setHistoryId]=useState(null),[popup,setPopup]=useState(null),[batch,setBatch]=useState([]),[confirmed,setConfirmed]=useState(false),[msg,setMsg]=useState(''),[dark,setDark]=useState(false),[single,setSingle]=useState('');
  const [resultIds,setResultIds]=useState([]);
  const isManage=page===pages[2],bulkOnly=page===pages[1],inHistory=isManage&&tab==='history';

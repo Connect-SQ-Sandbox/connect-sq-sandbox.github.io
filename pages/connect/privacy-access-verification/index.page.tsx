@@ -1,13 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-type Step = 'notice' | 'authenticating' | 'failure' | 'verified';
+type Step = 'notice' | 'authenticating' | 'failure' | 'request' | 'success' | 'timeout';
+const logo = require('../../../assets/curation-price/goodoc-logo.svg');
+const preview = new URLSearchParams(window.location.search).get('preview');
+const initialStep: Step = preview === 'request' || preview === 'success' || preview === 'timeout' ? preview : 'notice';
+const accessItems = ['진료 정보', '리뷰 내역', '유출된 이메일 주소'];
 type PassResult = 'success' | 'failure' | 'cancel';
 
 const messageType = 'privacy-access-pass-preview';
 const passTimeoutMs = 120_000;
 
-function PassPopup() {
+function PassPopup({ onResult }: { onResult?: (result: PassResult) => void }) {
   function sendResult(result: PassResult) {
+    if (onResult) return onResult(result);
     const targetOrigin = window.location.protocol === 'file:' ? '*' : window.location.origin;
     window.opener?.postMessage({ type: messageType, result }, targetOrigin);
   }
@@ -36,37 +41,104 @@ function VerificationNotice() {
     <>
       <div className="wv-intro wva-intro">
         <p>이번 개인정보 유출로 불편과 걱정을 드린 점 진심으로 사과드립니다.</p>
-        <p>PASS로 본인확인을 완료하시면, 신청하신 개인정보 유출 상세 내역 열람에 대해 이메일로 안내해 드리겠습니다.</p>
+        <p>PASS로 본인확인을 마친 뒤 열람하실 항목과 안내를 받으실 이메일 주소를 입력해 주세요.</p>
       </div>
 
       <section className="wva-panel wva-scope" aria-labelledby="wva-scope-title">
-        <h2 id="wva-scope-title">본인확인 대상</h2>
-        <p>상세 정보 열람을 신청해 주신 분들을 대상으로 정보 열람 진행을 도와드리고 있습니다.</p>
+        <h2 id="wva-scope-title">처리 범위</h2>
+        <p>이번 사고와 관련해 고객님 본인의 유출 상세 내역 열람 요청을 처리합니다.</p>
       </section>
 
       <section className="wva-panel wva-privacy" aria-labelledby="wva-privacy-title">
-        <h2 id="wva-privacy-title">본인확인 정보 수집·이용</h2>
-        <dl>
-          <div>
-            <dt>목적</dt>
-            <dd>사고 시점 기록 열람 요청 처리 및 결과 안내</dd>
-          </div>
-          <div>
-            <dt>항목</dt>
-            <dd>이름, 휴대전화번호, 생년월일, 성별, 연계정보(CI), 동의 여부와 일시</dd>
-          </div>
-        </dl>
-        <h2>본인확인 정보 보관 및 파기</h2>
+        <h2 id="wva-privacy-title">[본인확인을 위한 개인정보 수집 및 이용 동의]</h2>
+        <h2>1. 개인정보 수집 및 이용 목적</h2>
+        <p>요청자 본인 확인, 사고 대응기록과의 대조, 열람 요청 처리 및 결과 안내에 이용합니다.</p>
+        <h2>2. 수집 및 이용 개인정보</h2>
+        <p>암호화된 이름, 암호화된 휴대전화번호, 암호화된 생년월일, 암호화된 성별, 암호화된 CI, 암호화된 이메일 주소, 동의 여부와 일시</p>
+        <h2>3. 개인정보 수집 및 이용 보유 기간</h2>
         <p>본인확인을 위해 수집한 개인정보는 고객님의 열람 요청을 처리하고 최종 결과를 안내할 때까지 보유·이용합니다. 최종 안내가 완료되면 지체 없이 파기합니다.</p>
-        <h2>동의 거부 안내</h2>
-        <p>동의를 거부하실 수 있습니다. 이 웹에서 본인확인을 하려면 동의가 필요합니다. 다른 신청 방법은 굿닥 고객지원에서 안내받으실 수 있습니다.</p>
+        <h2>4. 동의 거부 안내</h2>
+        <p>동의를 거부하실 수 있습니다. 다만, 동의하지 않으시면 이 페이지에서 상세 내역 열람을 진행하기 어렵습니다.</p>
       </section>
     </>
   );
 }
 
+function RequestForm({ onComplete }: { onComplete: () => void }) {
+  const [email, setEmail] = useState('');
+  const [touched, setTouched] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [sending, setSending] = useState(false);
+  const allSelected = selected.length === accessItems.length;
+  const validEmail = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email.trim());
+  const showError = touched && !validEmail;
+  const canSubmit = validEmail && selected.length > 0 && !sending;
+
+  useEffect(() => {
+    if (!sending) return;
+    const timer = window.setTimeout(onComplete, 650);
+    return () => window.clearTimeout(timer);
+  }, [sending, onComplete]);
+
+  return (
+    <form noValidate autoComplete="off" onSubmit={event => {
+      event.preventDefault();
+      if (canSubmit) setSending(true);
+    }}>
+      <p className="wv-intro wva-intro">이번 개인정보 유출로 고객님께 심려를 끼쳐 드린 점 진심으로 사과드립니다.</p>
+      <div className="wva-field">
+        <label htmlFor="wva-email">이메일 주소</label>
+        <p id="wva-email-guide">상세 내역을 받아보실 이메일 주소를 입력해 주세요.</p>
+        <input id="wva-email" type="email" autoCapitalize="none" spellCheck={false}
+          placeholder="example@email.com" value={email} required disabled={sending}
+          aria-invalid={showError} aria-describedby={showError ? 'wva-email-error' : 'wva-email-guide'}
+          onChange={event => setEmail(event.currentTarget.value)}
+          onBlur={() => setTouched(true)} />
+        {showError && <p id="wva-email-error" role="alert">
+          {email.trim() ? '이메일 주소를 올바른 형식으로 입력해 주세요.' : '이메일 주소를 입력해 주세요.'}
+        </p>}
+      </div>
+      <fieldset className="wva-field" disabled={sending}>
+        <legend>열람하실 항목</legend>
+        <p>확인을 원하시는 항목을 한 개 이상 선택해 주세요.</p>
+        <div className="wva-options">
+          <label className="wva-all">
+            <input type="checkbox" checked={allSelected}
+              ref={box => { if (box) box.indeterminate = selected.length > 0 && !allSelected; }}
+              onChange={event => setSelected(event.currentTarget.checked ? accessItems : [])} />
+            전체 선택
+          </label>
+          {accessItems.map(item => (
+            <label key={item}>
+              <input type="checkbox" checked={selected.includes(item)}
+                onChange={event => setSelected(event.currentTarget.checked
+                  ? [...selected, item] : selected.filter(value => value !== item))} />
+              {item}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="wva-actions">
+        <button type="submit" className="wv-primary" disabled={!canSubmit} aria-live="polite">
+          {sending ? '요청을 전송하고 있습니다' : '상세 내역 요청'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function ContactFooter() {
+  return (
+    <footer className="wva-contact">
+      <p>· 사고 경위와 대응 조치는 굿닥 공식 <a href="https://goodoc.io/notices?id=4" target="_blank" rel="noreferrer">공지사항</a>에서 확인하실 수 있습니다.</p>
+      <p>· 문의: 주식회사 굿닥 IT Security (<a href="tel:1661-8173">1661-8173</a> / <a href="mailto:privacy@goodoc.co.kr">privacy@goodoc.co.kr</a>)</p>
+    </footer>
+  );
+}
+
 function AccessVerification() {
-  const [step, setStep] = useState<Step>('notice');
+  const [step, setStep] = useState<Step>(initialStep);
+  const [simulateTimeout, setSimulateTimeout] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const popup = useRef<Window | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -78,22 +150,23 @@ function AccessVerification() {
     }
   }, [step]);
 
-  useEffect(() => {
-    if (step !== 'authenticating') return;
-
-    function finish(result: PassResult) {
-      popup.current?.close();
-      popup.current = null;
-      if (result === 'success') {
-        setAgreed(false);
-        setStep('verified');
-      } else {
-        setStep('failure');
-      }
+  function finish(result: PassResult) {
+    popup.current?.close();
+    popup.current = null;
+    if (result === 'success') {
+      setAgreed(false);
+      setStep('request');
+    } else {
+      setStep('failure');
     }
+  }
+
+  useEffect(() => {
+    if (step !== 'authenticating' || !popup.current) return;
 
     function receiveResult(event: MessageEvent) {
-      if (event.origin !== window.location.origin || event.source !== popup.current) return;
+      const expectedOrigin = window.location.protocol === 'file:' ? 'null' : window.location.origin;
+      if (event.origin !== expectedOrigin || event.source !== popup.current) return;
       if (event.data?.type !== messageType) return;
 
       const result: unknown = event.data.result;
@@ -122,6 +195,11 @@ function AccessVerification() {
       return;
     }
 
+    if (window.matchMedia('(max-width: 640px)').matches) {
+      window.scrollTo(0, 0);
+      setStep('authenticating');
+      return;
+    }
     const url = new URL(window.location.href);
     url.searchParams.set('preview', 'pass');
     popup.current = window.open(url.href, '_blank', 'popup,width=420,height=500');
@@ -130,14 +208,23 @@ function AccessVerification() {
 
   function startOver() {
     setAgreed(false);
+    setSimulateTimeout(false);
     setStep('notice');
   }
+
+  if (step === 'authenticating' && !popup.current) return <PassPopup onResult={finish} />;
 
   return (
     <div className="wv-page wva-page" lang="ko">
       <header className="wv-header">
-        <span className="wv-brand">goodoc</span>
-        <span className="wva-preview">검토용 시안 · 가상 PASS</span>
+        <img src={logo} width="100" alt="굿닥" />
+        {step === 'request' ? (
+          <select className="wva-preview" aria-label="시안 요청 결과 선택" value={simulateTimeout ? 'timeout' : 'success'}
+            onChange={event => setSimulateTimeout(event.currentTarget.value === 'timeout')}>
+            <option value="success">시안 설정 · 정상 응답</option>
+            <option value="timeout">시안 설정 · 응답 없음</option>
+          </select>
+        ) : <span className="wva-preview">검토용 시안 · 가상 PASS</span>}
       </header>
 
       <main className="wv-main">
@@ -145,21 +232,23 @@ function AccessVerification() {
           <>
             <h1 ref={heading} tabIndex={-1}>굿닥 개인정보 유출 내역 상세 열람을 위한 본인인증</h1>
             <VerificationNotice />
-            <label className="wv-agreement">
-              <input
-                type="checkbox"
-                checked={agreed}
-                disabled={step === 'authenticating'}
-                onChange={event => setAgreed(event.currentTarget.checked)}
-              />
-              <span>안내 내용을 읽었으며 개인정보 수집·이용에 동의합니다.</span>
-            </label>
-            <button className="wv-primary" type="button" onClick={authenticate} disabled={!agreed}>
-              {step === 'authenticating' ? 'PASS 창 다시 보기' : '본인인증 진행'}
-            </button>
-            {step === 'authenticating' && (
-              <p className="wv-pending" role="status">PASS 본인확인 결과를 기다리고 있습니다.</p>
-            )}
+            <div className="wva-actions">
+              <label className="wv-agreement">
+                <input
+                  type="checkbox"
+                  checked={agreed}
+                  disabled={step === 'authenticating'}
+                  onChange={event => setAgreed(event.currentTarget.checked)}
+                />
+                <span>안내 내용을 읽었으며 개인정보 수집·이용에 동의합니다.</span>
+              </label>
+              <button className="wv-primary" type="button" onClick={authenticate} disabled={!agreed}>
+                {step === 'authenticating' ? 'PASS 창 다시 보기' : '본인인증 진행'}
+              </button>
+              {step === 'authenticating' && (
+                <p className="wv-pending" role="status">PASS 본인확인 결과를 기다리고 있습니다.</p>
+              )}
+            </div>
           </>
         )}
 
@@ -174,23 +263,47 @@ function AccessVerification() {
           </>
         )}
 
-        {step === 'verified' && (
+        {step === 'request' && (
           <>
-            <h1 ref={heading} tabIndex={-1}>본인확인이 완료되었습니다</h1>
-            <p className="wv-intro">개인정보 유출로 걱정을 드리고, 본인확인까지 부탁드리게 되어 진심으로 죄송합니다.</p>
+            <h1 ref={heading} tabIndex={-1}>개인정보 유출 상세 내역 요청서</h1>
+            <RequestForm onComplete={() => setStep(simulateTimeout ? 'timeout' : 'success')} />
+          </>
+        )}
+
+        {step === 'success' && (
+          <>
+            <h1 ref={heading} tabIndex={-1}>상세 내역 열람 요청이 접수되었습니다</h1>
+            <div className="wv-intro wva-intro">
+              <p>이번 개인정보 유출로 고객님께 불편과 걱정을 끼쳐 드린 점 깊이 사과드립니다.</p>
+              <p>굿닥은 개인정보 보호 절차를 다시 점검하고 보안 조치를 강화하겠습니다. 번거로우신 가운데 본인확인과 요청서 작성에 협조해 주셔서 감사합니다.</p>
+            </div>
             <section className="wva-panel wva-scope" aria-labelledby="wva-next-title">
-              <h2 id="wva-next-title">열람 안내 메일</h2>
-              <p>고객님의 개인정보 열람 신청을 처음 접수한 날부터 <strong>10영업일 이내</strong>에 열람 방법과 이후 절차를 안내해 드리겠습니다.</p>
-              <p>안내 메일은 신청하실 때 확인한 이메일 주소로 보내드리며, 발신 주소는 굿닥 공식 도메인(<strong>@goodoc.co.kr</strong>)을 사용합니다.</p>
+              <h2 id="wva-next-title">열람 방법을 이메일로 안내해 드리겠습니다</h2>
+              <p>고객님의 열람 요청을 처음 접수한 날부터 <strong>10영업일 이내</strong>에 열람하실 수 있는 내역과 확인 방법을 안내해 드리겠습니다.</p>
+              <p>안내 메일은 요청서에 입력하신 이메일 주소로 보내드립니다. 발신 주소의 도메인이 굿닥 공식 도메인(<strong>goodoc.co.kr</strong>)인지 확인해 주세요.</p>
             </section>
           </>
         )}
+
+        {step === 'timeout' && (
+          <>
+            <h1 ref={heading} tabIndex={-1}>요청 접수 여부를 확인하지 못했습니다</h1>
+            <div className="wv-intro wva-intro">
+              <p>서버에서 응답을 받지 못했습니다. 요청 과정에서 다시 불편을 끼쳐 드려 진심으로 죄송합니다.</p>
+              <p>잠시 후 처음부터 다시 시도해 주세요. 같은 문제가 계속되면 아래 문의처로 연락해 주시기 바랍니다.</p>
+            </div>
+            <div className="wva-actions">
+              <button className="wv-primary" type="button" onClick={startOver}>처음으로</button>
+            </div>
+          </>
+        )}
+        <ContactFooter />
       </main>
     </div>
   );
 }
 
 export default function PrivacyAccessVerification() {
-  const isPassPopup = new URLSearchParams(window.location.search).get('preview') === 'pass' && window.opener;
+  const isPassPopup = preview === 'pass' && window.opener;
   return isPassPopup ? <PassPopup /> : <AccessVerification />;
 }

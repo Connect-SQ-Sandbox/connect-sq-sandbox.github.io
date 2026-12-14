@@ -28,7 +28,8 @@ const completeWithConsent: Result = '완료 · 병원 동의 유지';
 const completeWithoutConsent: Result = '완료 · 남은 병원 동의 없음';
 const processingFailed: Result = '처리 실패';
 const day = 24 * 60 * 60 * 1000;
-const sampleTime = Date.now();
+const storageKey = 'platform-demo-email-history-v1';
+const sampleTime = demoStartedAt();
 const requests: Request[] = [
   {
     id: 'MAIL-021', result: completeWithoutConsent, reason: '수신자 확인 필요',
@@ -68,7 +69,17 @@ const initialHistory: Email[] = [
 ];
 
 const tabLabels: Record<Tab, string> = { pending: '수동 확인 필요', history: '발송 내역' };
-const storageKey = 'platform-demo-email-history-v1';
+
+function demoStartedAt() {
+  const now = Date.now();
+  try {
+    const key = storageKey + '-started-at';
+    const stored = Number(sessionStorage.getItem(key));
+    if (stored > 0 && stored <= now) return stored;
+    sessionStorage.setItem(key, String(now));
+  } catch { /* The demo still works when browser storage is unavailable. */ }
+  return now;
+}
 
 function restoreHistory(): Email[] {
   let sent: Email[] = [];

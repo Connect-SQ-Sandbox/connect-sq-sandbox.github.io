@@ -58,14 +58,14 @@ select.wva-preview { cursor: pointer; }
   border: 0;
 }
 
-.wva-field > label, .wva-field legend {
+.wva-field > label {
   padding: 0;
   font-size: 17px;
   font-weight: 700;
 }
 
 .wva-field p { margin-top: 4px; font-size: 14px; color: var(--wv-muted); }
-.wva-field input[type=email] {
+.wva-field :is(input[type=email], textarea) {
   display: block;
   width: 100%;
   min-height: 50px;
@@ -78,33 +78,19 @@ select.wva-preview { cursor: pointer; }
   color: inherit;
 }
 
-.wva-field input::placeholder { color: #747e8e; }
-.wva-field input[type=email]:focus { outline: 0; border-color: var(--wv-blue); box-shadow: 0 0 0 1px var(--wv-blue); }
-.wva-field input[type=email][aria-invalid=true] { border-color: #c23636; box-shadow: none; }
+.wva-field :is(input, textarea)::placeholder { color: #747e8e; }
+.wva-field :is(input[type=email], textarea):focus { outline: 0; border-color: var(--wv-blue); box-shadow: 0 0 0 1px var(--wv-blue); }
+.wva-field :is(input[type=email], textarea)[aria-invalid=true] { border-color: #c23636; box-shadow: none; }
 .wva-field p[role=alert] { color: #b12525; }
-.wva-options { margin-top: 12px; border: 1px solid var(--wv-border); border-radius: 8px; padding: 0 14px 4px; }
-.wva-options label {
-  display: flex;
-  align-items: center;
-  min-height: 46px;
-  gap: 10px;
-  cursor: pointer;
-  font-size: 15px;
-}
-
-.wva-options input, .wva-page .wv-agreement input {
+.wva-field textarea { resize: vertical; min-height: 124px; line-height: 1.5; scroll-margin-bottom: 120px; }
+.wva-feedback { display: flex; justify-content: space-between; gap: 8px; }
+#wva-request-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wva-page .wv-agreement input {
   width: 20px;
   height: 20px;
   margin: 0;
   accent-color: var(--wv-blue);
   cursor: pointer;
-}
-
-.wva-options .wva-all {
-  min-height: 52px;
-  border-bottom: 1px solid var(--wv-border);
-  margin-bottom: 4px;
-  font-weight: 700;
 }
 
 .wva-actions {

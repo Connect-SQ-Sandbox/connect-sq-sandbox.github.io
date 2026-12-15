@@ -4,7 +4,7 @@ type Step = 'notice' | 'authenticating' | 'failure' | 'request' | 'success' | 't
 const logo = require('../../../assets/curation-price/goodoc-logo.svg');
 const preview = new URLSearchParams(window.location.search).get('preview');
 const initialStep: Step = preview === 'request' || preview === 'success' || preview === 'timeout' ? preview : 'notice';
-const accessItems = ['진료 정보', '리뷰 내역', '유출된 이메일 주소'];
+const requestLimit = 250;
 type PassResult = 'success' | 'failure' | 'cancel';
 
 const messageType = 'privacy-access-pass-preview';
@@ -41,7 +41,7 @@ function VerificationNotice() {
     <>
       <div className="wv-intro wva-intro">
         <p>이번 개인정보 유출로 불편과 걱정을 드린 점 진심으로 사과드립니다.</p>
-        <p>PASS로 본인확인을 마친 뒤 열람하실 항목과 안내를 받으실 이메일 주소를 입력해 주세요.</p>
+        <p>PASS로 본인확인을 마친 뒤 안내를 받으실 이메일 주소와 열람 요청 내용을 입력해 주세요.</p>
       </div>
 
       <section className="wva-panel wva-scope" aria-labelledby="wva-scope-title">
@@ -67,12 +67,17 @@ function VerificationNotice() {
 function RequestForm({ onComplete }: { onComplete: () => void }) {
   const [email, setEmail] = useState('');
   const [touched, setTouched] = useState(false);
-  const [selected, setSelected] = useState<string[]>([]);
+  const [requestText, setRequestText] = useState('');
+  const [requestTouched, setRequestTouched] = useState(false);
   const [sending, setSending] = useState(false);
-  const allSelected = selected.length === accessItems.length;
+  const requestLength = Array.from(requestText).length;
+  const tooLong = requestLength > requestLimit;
+  const isBlank = !requestText.trim();
+  const requestError = tooLong ? `요청 내용을 ${requestLimit}자 이내로 줄여 주세요.`
+    : requestTouched && isBlank ? '열람 요청 내용을 입력해 주세요.' : '';
   const validEmail = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email.trim());
   const showError = touched && !validEmail;
-  const canSubmit = validEmail && selected.length > 0 && !sending;
+  const canSubmit = validEmail && !isBlank && !tooLong && !sending;
 
   useEffect(() => {
     if (!sending) return;
@@ -98,26 +103,19 @@ function RequestForm({ onComplete }: { onComplete: () => void }) {
           {email.trim() ? '이메일 주소를 올바른 형식으로 입력해 주세요.' : '이메일 주소를 입력해 주세요.'}
         </p>}
       </div>
-      <fieldset className="wva-field" disabled={sending}>
-        <legend>열람하실 항목</legend>
-        <p>확인을 원하시는 항목을 한 개 이상 선택해 주세요.</p>
-        <div className="wva-options">
-          <label className="wva-all">
-            <input type="checkbox" checked={allSelected}
-              ref={box => { if (box) box.indeterminate = selected.length > 0 && !allSelected; }}
-              onChange={event => setSelected(event.currentTarget.checked ? accessItems : [])} />
-            전체 선택
-          </label>
-          {accessItems.map(item => (
-            <label key={item}>
-              <input type="checkbox" checked={selected.includes(item)}
-                onChange={event => setSelected(event.currentTarget.checked
-                  ? [...selected, item] : selected.filter(value => value !== item))} />
-              {item}
-            </label>
-          ))}
+      <div className="wva-field">
+        <label htmlFor="wva-request">열람 요청 내용</label>
+        <p id="wva-request-guide">열람을 원하시는 내역을 자유롭게 적어 주세요. 주민등록번호 등 추가 개인정보는 입력하지 말아 주세요.</p>
+        <textarea id="wva-request" rows={4} required disabled={sending} value={requestText}
+          placeholder="예) 이번에 유출된 병원 접수 내역과 리뷰를 확인하고 싶습니다."
+          aria-invalid={!!requestError} aria-describedby="wva-request-guide wva-request-count wva-request-error"
+          onChange={event => setRequestText(event.currentTarget.value)}
+          onBlur={() => setRequestTouched(true)} />
+        <div className="wva-feedback">
+          <p id="wva-request-error" role="alert">{requestError}</p>
+          <p id="wva-request-count">{requestLength} / {requestLimit}자</p>
         </div>
-      </fieldset>
+      </div>
       <div className="wva-actions">
         <button type="submit" className="wv-primary" disabled={!canSubmit} aria-live="polite">
           {sending ? '요청을 전송하고 있습니다' : '상세 내역 요청'}

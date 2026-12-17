@@ -1,16 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FiFileText, FiUser, FiUsers } from 'react-icons/fi';
 
 type VerificationState = 'ready' | 'pending' | 'email' | 'success' | 'failure';
 type DemoResult = 'success' | 'failure';
 
 const logo = require('../../../assets/curation-price/goodoc-logo.svg');
+const checkboxOff = require('../../../assets/withdrawal-verification/checkbox-off.svg');
+const checkboxStyle = { '--wv-checkbox-off': `url("${checkboxOff.replace(/"/g, '%22')}")` } as React.CSSProperties;
 const resultType = 'pass-preview-result';
 const previewTimeoutMs = 120_000;
 const noticeCacheKey = 'withdrawal-notice-v5-agreed';
-const scopeCacheKey = 'withdrawal-scope-v2-requested';
-const familyCacheKey = 'withdrawal-scope-v2-family';
-const privacyCacheKey = 'withdrawal-scope-v2-agreed';
+const scopeCacheKey = 'withdrawal-scope-v3-requested';
+const familyCacheKey = 'withdrawal-scope-v3-family';
+const privacyCacheKey = 'withdrawal-scope-v3-agreed';
 
 function getCachedAgreement(key: string) {
   try {
@@ -111,40 +112,30 @@ function RequestScope() {
   return (
     <>
       <h1 id="wv-scope-title">굿닥 회원 탈퇴 및<br />개인정보 파기를 위한 본인인증</h1>
-      <div className="wv-intro wva-intro">
-        <p>아래 내용을 확인하고 PASS로 본인인증을 진행해 주세요. 처리 결과는 인증 후 입력하신 이메일로 안내해 드립니다.</p>
-      </div>
+      <p className="wv-intro wva-intro">
+        안녕하세요, 굿닥입니다.<br />
+        아래 내용을 확인한 후 PASS로 본인인증을 해 주세요. 처리 결과는 인증 후 입력하신 이메일로 안내해 드립니다.
+      </p>
 
-      <section className="wva-panel wva-scope wv-scope-list" aria-label="함께 신청하는 내용">
-        <div>
-          <FiUsers aria-hidden="true" />
-          <h2>대신 접수한 자녀 등 가족의 정보 파기</h2>
-          <p>회원이 아니어도 법정대리인으로 자녀 등 가족의 병원 접수를 대신한 이력이 확인되면 해당 가족의 개인정보도 함께 파기합니다.</p>
-        </div>
-        <div>
-          <FiUser aria-hidden="true" />
-          <h2>본인 정보 파기와 회원 탈퇴</h2>
-          <p>접수·예약에 쓴 이름과 연락처 등을 삭제합니다. 회원이라면 탈퇴와 함께 계정과 앱 이용 정보도 삭제합니다.</p>
-        </div>
-        <div>
-          <FiFileText aria-hidden="true" />
-          <h2>병원 약관 동의 철회</h2>
-          <p>굿닥에서 직접 또는 법정대리인으로 동의한 병원 약관의 철회와 동의서에 적힌 이름·연락처 원본의 파기를 요청합니다.</p>
-        </div>
+      <section className="wva-panel wva-scope wv-scope-list" aria-labelledby="wv-notice-title">
+        <h2 id="wv-notice-title">처리 범위</h2>
+        <ul>
+          <li>· 회원은 탈퇴와 함께 계정과 앱 이용 정보가 삭제됩니다.</li>
+          <li>· 회원 여부와 관계없이 병원 접수·예약에 사용한 이름과 휴대전화번호 등 개인정보를 파기합니다.</li>
+          <li>· 법정대리인으로 자녀 등 가족의 접수를 대신한 이력이 확인되면 해당 가족의 개인정보도 함께 파기합니다.</li>
+          <li>· 굿닥에서 병원 약관에 동의한 경우, 해당 동의를 철회하고 동의서의 이름·연락처 원본을 파기합니다. 법정대리인으로 동의한 경우도 포함됩니다.</li>
+        </ul>
       </section>
-      <details className="wv-retention">
-        <summary>삭제되지 않는 정보도 있나요?</summary>
-        <p>병원·약국이 별도로 보관하는 진료·조제 기록은 삭제되지 않습니다. 굿닥에는 이름과 연락처 등을 지운 접수·예약 이력이 남습니다.</p>
-        <p>동의서에는 동의·철회 일시와 일부 가린 이름·연락처가 남을 수 있습니다. 법령에 따라 보관해야 하는 정보는 정해진 기간 동안 별도로 보관합니다.</p>
-      </details>
       <section id="wv-privacy-notice" className="wva-panel wva-privacy wv-scope-privacy" aria-labelledby="wv-privacy-title">
-        <h2 id="wv-privacy-title">개인정보 수집·이용 안내</h2>
-        <dl>
-          <dt>목적</dt><dd>본인확인, 삭제 대상 확인, 요청 처리 및 결과 안내</dd>
-          <dt>항목</dt><dd>이름, 휴대전화번호, 생년월일, 성별, 이메일 주소(모두 암호화) 및 동의 여부와 일시</dd>
-          <dt>보관 기간</dt><dd>요청 처리와 결과 안내에 필요한 기간까지 보관하고, 필요가 없어진 정보는 지체 없이 파기합니다.</dd>
-          <dt>동의 거부</dt><dd>동의를 거부할 수 있습니다. 동의하지 않으면 이 페이지에서 본인인증을 진행할 수 없으며, 고객지원에 문의하실 수 있습니다.</dd>
-        </dl>
+        <h2 id="wv-privacy-title">[본인확인을 위한 개인정보 수집 및 이용 동의]</h2>
+        <h3>1. 개인정보 수집 및 이용 목적</h3>
+        <p>요청자 본인과 처리 대상을 확인하고, 요청을 처리한 뒤 결과를 안내하는 데 이용합니다.</p>
+        <h3>2. 수집 및 이용 개인정보</h3>
+        <p>이름, 휴대전화번호, 생년월일, 성별, 이메일 주소(모두 암호화) 및 동의 여부와 일시</p>
+        <h3>3. 개인정보 보유 및 이용 기간</h3>
+        <p>요청 처리와 결과 안내에 필요한 기간까지 보관하고, 필요가 없어진 정보는 지체 없이 파기합니다.</p>
+        <h3>4. 동의 거부 안내</h3>
+        <p>동의를 거부하실 수 있습니다. 동의하지 않으시면 이 페이지에서 본인인증을 진행할 수 없으며, 고객지원에 문의하실 수 있습니다.</p>
       </section>
     </>
   );
@@ -156,6 +147,7 @@ function VerificationPage({ revised }: { revised: boolean }) {
   const [agreed, setAgreed] = useState(() => getCachedAgreement(agreementKey));
   const [requested, setRequested] = useState(() => revised && getCachedAgreement(scopeCacheKey));
   const [familyAgreed, setFamilyAgreed] = useState(() => revised && getCachedAgreement(familyCacheKey));
+  const isScopePage = revised && (state === 'ready' || state === 'pending');
   const readyToVerify = agreed && (!revised || (requested && familyAgreed));
   const popup = useRef<Window | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -222,9 +214,9 @@ function VerificationPage({ revised }: { revised: boolean }) {
   }
 
   return (
-    <div className="wv-page wva-page wv-withdrawal" lang="ko">
+    <div className={`wv-page wva-page wv-withdrawal${isScopePage ? ' wv-request-page' : ''}`} lang="ko">
       <header className="wv-header wv-demo-header">
-        <a href="https://goodoc.io/info"><img src={logo} width="100" height="30" alt="굿닥" /></a>
+        <a href="https://goodoc.io/info"><img src={logo} width="96" height="32" alt="굿닥" /></a>
         {state === 'ready' ? (
           <select className="wva-preview" aria-label="검토용 시안 선택"
             value={revised ? 'scope' : 'original'}
@@ -270,10 +262,11 @@ function VerificationPage({ revised }: { revised: boolean }) {
         )}
 
         {(state === 'ready' || state === 'pending') && (
-          <>
+          <div className="wv-notice-content">
             {revised ? <RequestScope /> : <OriginalNotice />}
 
-            <div className={revised ? 'wva-actions wv-scope-actions' : 'wva-actions'}>
+            <div className={revised ? 'wva-actions wv-scope-actions' : 'wva-actions'}
+              style={revised ? checkboxStyle : undefined}>
               {revised && (
                 <label className="wv-agreement">
                   <input type="checkbox" required checked={requested} disabled={state === 'pending'}
@@ -311,7 +304,7 @@ function VerificationPage({ revised }: { revised: boolean }) {
               </button>
               {state === 'pending' && <p className="wv-pending" role="status">PASS 본인확인 결과를 기다리고 있습니다.</p>}
             </div>
-          </>
+          </div>
         )}
 
         <footer className="wva-contact">

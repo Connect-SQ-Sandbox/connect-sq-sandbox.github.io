@@ -9,9 +9,8 @@ const checkboxStyle = { '--wv-checkbox-off': `url("${checkboxOff.replace(/"/g, '
 const resultType = 'pass-preview-result';
 const previewTimeoutMs = 120_000;
 const noticeCacheKey = 'withdrawal-notice-v5-agreed';
-const scopeCacheKey = 'withdrawal-scope-v4-requested';
-const familyCacheKey = 'withdrawal-scope-v4-family';
-const privacyCacheKey = 'withdrawal-scope-v4-agreed';
+const scopeCacheKey = 'withdrawal-scope-v5-acknowledged';
+const privacyCacheKey = 'withdrawal-scope-v5-agreed';
 
 function getCachedAgreement(key: string) {
   try {
@@ -157,10 +156,9 @@ function VerificationPage({ revised }: { revised: boolean }) {
   const agreementKey = revised ? privacyCacheKey : noticeCacheKey;
   const [state, setState] = useState<VerificationState>('ready');
   const [agreed, setAgreed] = useState(() => getCachedAgreement(agreementKey));
-  const [requested, setRequested] = useState(() => revised && getCachedAgreement(scopeCacheKey));
-  const [familyAgreed, setFamilyAgreed] = useState(() => revised && getCachedAgreement(familyCacheKey));
+  const [scopeAcknowledged, setScopeAcknowledged] = useState(() => revised && getCachedAgreement(scopeCacheKey));
   const isScopePage = revised && (state === 'ready' || state === 'pending');
-  const readyToVerify = agreed && (!revised || (requested && familyAgreed));
+  const readyToVerify = agreed && (!revised || scopeAcknowledged);
   const popup = useRef<Window | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -179,12 +177,8 @@ function VerificationPage({ revised }: { revised: boolean }) {
       popup.current = null;
       if (result === 'success') {
         cacheAgreement(agreementKey, false);
-        if (revised) {
-          cacheAgreement(scopeCacheKey, false);
-          cacheAgreement(familyCacheKey, false);
-        }
-        setFamilyAgreed(false);
-        setRequested(false);
+        if (revised) cacheAgreement(scopeCacheKey, false);
+        setScopeAcknowledged(false);
         setAgreed(false);
       }
       setState(result === 'success' ? 'email' : 'failure');
@@ -281,22 +275,13 @@ function VerificationPage({ revised }: { revised: boolean }) {
               style={revised ? checkboxStyle : undefined}>
               {revised && (
                 <label className="wv-agreement">
-                  <input type="checkbox" required checked={requested} disabled={state === 'pending'}
+                  <input type="checkbox" required checked={scopeAcknowledged} disabled={state === 'pending'}
+                    aria-describedby="wv-notice-title"
                     onChange={event => {
-                      setRequested(event.target.checked);
+                      setScopeAcknowledged(event.target.checked);
                       cacheAgreement(scopeCacheKey, event.target.checked);
                     }} />
-                  <span><strong>[필수]</strong> 본인 정보 파기와 병원 약관 동의 철회를 요청합니다. 회원인 경우 탈퇴도 요청합니다.</span>
-                </label>
-              )}
-              {revised && (
-                <label className="wv-agreement">
-                  <input type="checkbox" required checked={familyAgreed} disabled={state === 'pending'}
-                    onChange={event => {
-                      setFamilyAgreed(event.target.checked);
-                      cacheAgreement(familyCacheKey, event.target.checked);
-                    }} />
-                  <span><strong>[필수]</strong> 법정대리인으로 자녀 등 가족을 대신해 접수한 적이 있다면, 해당 가족의 개인정보도 함께 파기하는 데 동의합니다.</span>
+                  <span><strong>[필수]</strong> 회원 탈퇴·개인정보 파기 시 삭제되는 정보에 대한 안내를 읽고 동의합니다.</span>
                 </label>
               )}
               <div className="wv-consent-line">

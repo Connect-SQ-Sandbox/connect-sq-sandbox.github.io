@@ -175,7 +175,7 @@ function VerificationPage({ revised }: { revised: boolean }) {
             <h1 ref={heading} tabIndex={-1}>본인확인이 완료되었습니다</h1>
             <section className="wva-panel wva-scope" aria-label="처리 안내">
               <h2>회원 탈퇴·개인정보 파기 요청이 접수되었습니다</h2>
-              <p>개인정보에 대한 처리 결과는 이메일로 안내해 드리겠습니다.</p>
+              <p>개인정보에 대한 처리 결과는 이메일 또는 문자로 안내해 드리겠습니다.</p>
             </section>
           </>
         )}

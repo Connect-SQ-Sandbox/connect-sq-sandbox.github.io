@@ -121,8 +121,17 @@
 }
 .wv-request-page .wv-intro { margin-top: 12px; }
 .wv-request-page .wv-scope-list { background: #f5faff; border-color: #e5f2ff; line-height: 22px; }
-.wv-scope-list ul { margin: 4px 0 0; padding: 0; }
-.wv-scope-list li { list-style: none; padding-left: .6em; text-indent: -.6em; }
+.wv-scope-list ul { margin: 10px 0 0; padding: 0; list-style: none; }
+.wv-scope-list li + li { margin-top: 12px; }
+.wv-scope-list strong { display: block; margin-bottom: 2px; }
+.wv-scope-list .wv-scope-note {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #dbe9fa;
+  color: var(--wv-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
 .wv-request-page .wv-scope-privacy {
   padding: 13px;
   font-size: 13px;

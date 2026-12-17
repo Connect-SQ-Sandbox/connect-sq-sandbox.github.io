@@ -9,9 +9,9 @@ const checkboxStyle = { '--wv-checkbox-off': `url("${checkboxOff.replace(/"/g, '
 const resultType = 'pass-preview-result';
 const previewTimeoutMs = 120_000;
 const noticeCacheKey = 'withdrawal-notice-v5-agreed';
-const scopeCacheKey = 'withdrawal-scope-v3-requested';
-const familyCacheKey = 'withdrawal-scope-v3-family';
-const privacyCacheKey = 'withdrawal-scope-v3-agreed';
+const scopeCacheKey = 'withdrawal-scope-v4-requested';
+const familyCacheKey = 'withdrawal-scope-v4-family';
+const privacyCacheKey = 'withdrawal-scope-v4-agreed';
 
 function getCachedAgreement(key: string) {
   try {
@@ -120,11 +120,24 @@ function RequestScope() {
       <section className="wva-panel wva-scope wv-scope-list" aria-labelledby="wv-notice-title">
         <h2 id="wv-notice-title">처리 범위</h2>
         <ul>
-          <li>· 회원은 탈퇴와 함께 계정과 앱 이용 정보가 삭제됩니다.</li>
-          <li>· 회원 여부와 관계없이 병원 접수·예약에 사용한 이름과 휴대전화번호 등 개인정보를 파기합니다.</li>
-          <li>· 법정대리인으로 자녀 등 가족의 접수를 대신한 이력이 확인되면 해당 가족의 개인정보도 함께 파기합니다.</li>
-          <li>· 굿닥에서 병원 약관에 동의한 경우, 해당 동의를 철회하고 동의서의 이름·연락처 원본을 파기합니다. 법정대리인으로 동의한 경우도 포함됩니다.</li>
+          <li>
+            <strong>회원 탈퇴</strong>
+            굿닥 회원인 경우 탈퇴와 함께 계정을 삭제합니다. 앱 이용 중 수집한 개인정보와 계정에 등록한 가족 프로필의 개인정보도 파기합니다.
+          </li>
+          <li>
+            <strong>본인의 접수·예약·진료 정보</strong>
+            회원 여부와 관계없이 PASS로 확인한 이름·휴대전화번호·생년월일 등을 대조해 본인의 기록을 찾습니다. 확인된 기록에 담긴 개인정보를 파기합니다.
+          </li>
+          <li>
+            <strong>자녀 등 가족의 정보</strong>
+            굿닥에서 법정대리인으로 자녀나 가족의 접수·예약을 대신한 이력이 확인되면, 해당 기록에 담긴 가족의 개인정보도 파기합니다. 비회원도 포함됩니다.
+          </li>
+          <li>
+            <strong>병원 약관 동의 철회</strong>
+            굿닥에서 직접 동의했거나 가족의 법정대리인으로 동의한 병원 약관이 대상입니다. 동의 철회와 동의서에 적힌 이름·연락처 원본 파기를 함께 신청합니다.
+          </li>
         </ul>
+        <p className="wv-scope-note">굿닥이 보관하는 정보에만 적용됩니다. 요청 처리 이력과 일부 결제 증빙은 별도로 보관합니다.</p>
       </section>
       <section id="wv-privacy-notice" className="wva-panel wva-privacy wv-scope-privacy" aria-labelledby="wv-privacy-title">
         <h2 id="wv-privacy-title">[본인확인을 위한 개인정보 수집 및 이용 동의]</h2>

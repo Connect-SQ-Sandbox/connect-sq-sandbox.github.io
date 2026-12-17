@@ -94,7 +94,7 @@
 .wv-demo-header .wva-preview { min-height: 30px; display: flex; align-items: center; }
 .wv-withdrawal #wv-scope-title { font-size: clamp(21px, 6.2vw, 24px); }
 .wv-withdrawal #wv-scope-title + .wv-intro { font-size: 15px; }
-.wv-withdrawal .wv-scope-list { margin-top: 8px; padding: 0 16px; border-radius: 12px; }
+.wv-withdrawal .wv-scope-list { margin-top: 20px; padding: 0 16px; border-radius: 12px; }
 .wv-scope-list > div {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr);
@@ -110,20 +110,8 @@
   font-weight: 700;
 }
 .wv-scope-list p { grid-column: 2; color: #39485d; }
-.wv-limited { margin-top: 6px; font-size: 14px; color: var(--wv-muted); }
-.wv-limited p { margin: 2px 0; }
-.wv-limited div { display: flex; flex-wrap: wrap; column-gap: 20px; }
-.wv-limited a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 42px;
-  font-weight: 600;
-  color: var(--wv-blue-hover);
-}
-.wv-limited svg { width: 16px; height: 16px; }
 .wv-retention { margin-top: 6px; font-size: 14px; }
-:is(.wv-retention, .wv-limited) summary {
+.wv-retention summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -133,8 +121,8 @@
   font-weight: 650;
   cursor: pointer;
 }
-:is(.wv-retention, .wv-limited) summary::-webkit-details-marker { display: none; }
-:is(.wv-retention, .wv-limited) summary::after {
+.wv-retention summary::-webkit-details-marker { display: none; }
+.wv-retention summary::after {
   content: '';
   margin: -4px 5px 0 0;
   width: 8px;
@@ -143,9 +131,7 @@
   border-width: 0 1.6px 1.6px 0;
   transform: rotate(45deg);
 }
-:is(.wv-retention, .wv-limited)[open] summary::after { transform: rotate(225deg); margin-top: 4px; }
-.wv-limited summary { color: var(--wv-blue-hover); min-height: 44px; font-size: 14px; }
-.wv-limited summary::after { flex-shrink: 0; border-color: currentColor; }
+.wv-retention[open] summary::after { transform: rotate(225deg); margin-top: 4px; }
 .wv-retention p { color: var(--wv-muted); padding-bottom: 8px; }
 .wv-withdrawal .wv-scope-privacy { scroll-margin-top: 68px; margin-top: 4px; padding: 16px; border-radius: 12px; }
 .wv-scope-privacy dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 14px; margin-top: 12px; }
@@ -163,7 +149,7 @@
 }
 .wv-consent-line + .wv-primary { margin-top: 10px; }
 .wv-scope-actions .wv-agreement strong { color: var(--wv-blue-hover); font-weight: 650; }
-.wv-withdrawal :is(.wv-limited a, summary) { scroll-margin-block: 70px 200px; }
+.wv-withdrawal summary { scroll-margin-block: 70px 260px; }
 @media (max-height: 640px) {
   .wv-withdrawal :is(.wv-demo-header, .wv-scope-actions) { position: static; }
 }

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FiFileText, FiMail, FiPhone, FiUser, FiUsers } from 'react-icons/fi';
+import { FiFileText, FiUser, FiUsers } from 'react-icons/fi';
 
 type VerificationState = 'ready' | 'pending' | 'email' | 'success' | 'failure';
 type DemoResult = 'success' | 'failure';
@@ -8,8 +8,9 @@ const logo = require('../../../assets/curation-price/goodoc-logo.svg');
 const resultType = 'pass-preview-result';
 const previewTimeoutMs = 120_000;
 const noticeCacheKey = 'withdrawal-notice-v5-agreed';
-const scopeCacheKey = 'withdrawal-scope-v1-requested';
-const privacyCacheKey = 'withdrawal-scope-v1-agreed';
+const scopeCacheKey = 'withdrawal-scope-v2-requested';
+const familyCacheKey = 'withdrawal-scope-v2-family';
+const privacyCacheKey = 'withdrawal-scope-v2-agreed';
 
 function getCachedAgreement(key: string) {
   try {
@@ -81,7 +82,6 @@ function OriginalNotice() {
     <>
       <h1>굿닥 회원 탈퇴 및 개인정보 파기를 위한 본인인증</h1>
       <div className="wv-intro wva-intro">
-        <p>이번 일로 불편과 걱정을 드린 점 진심으로 사과드립니다.</p>
         <p>PASS로 본인확인을 완료하신 뒤 이메일 주소를 입력해 주세요. 회원 탈퇴 및 개인정보 파기 결과를 입력하신 주소로 안내해 드리겠습니다.</p>
       </div>
 
@@ -112,33 +112,24 @@ function RequestScope() {
     <>
       <h1 id="wv-scope-title">굿닥 회원 탈퇴 및<br />개인정보 파기를 위한 본인인증</h1>
       <div className="wv-intro wva-intro">
-        <p>이번 일로 불편과 걱정을 드려 진심으로 사과드립니다.</p>
-        <p>PASS 본인확인 후 이메일을 입력하시면 아래 내용을 함께 신청하게 됩니다. 처리 결과는 이메일로 안내해 드립니다.</p>
+        <p>아래 내용을 확인하고 PASS로 본인인증을 진행해 주세요. 처리 결과는 인증 후 입력하신 이메일로 안내해 드립니다.</p>
       </div>
 
-      <details className="wv-limited">
-        <summary>자녀 정보만 삭제하려면? 고객지원 안내</summary>
-        <p>자녀 정보만 지우거나 회원 탈퇴 없이 일부 정보만 삭제하려면, 여기서 본인인증을 진행하지 마시고 전화나 이메일로 요청해 주세요.</p>
-        <div>
-          <a href="tel:1661-8173"><FiPhone aria-hidden="true" />1661-8173</a>
-          <a href="mailto:privacy@goodoc.co.kr"><FiMail aria-hidden="true" />privacy@goodoc.co.kr</a>
-        </div>
-      </details>
       <section className="wva-panel wva-scope wv-scope-list" aria-label="함께 신청하는 내용">
         <div>
           <FiUsers aria-hidden="true" />
-          <h2>자녀 정보 삭제</h2>
-          <p>법정대리인임이 확인되면 자녀의 등록 정보와 접수·예약에 쓴 개인정보도 삭제합니다. 자녀의 접수만 대신한 비회원도 해당됩니다.</p>
+          <h2>대신 접수한 자녀 등 가족의 정보 파기</h2>
+          <p>회원이 아니어도 법정대리인으로 자녀 등 가족의 병원 접수를 대신한 이력이 확인되면 해당 가족의 개인정보도 함께 파기합니다.</p>
         </div>
         <div>
           <FiUser aria-hidden="true" />
-          <h2>본인 정보 삭제와 회원 탈퇴</h2>
+          <h2>본인 정보 파기와 회원 탈퇴</h2>
           <p>접수·예약에 쓴 이름과 연락처 등을 삭제합니다. 회원이라면 탈퇴와 함께 계정과 앱 이용 정보도 삭제합니다.</p>
         </div>
         <div>
           <FiFileText aria-hidden="true" />
           <h2>병원 약관 동의 철회</h2>
-          <p>굿닥을 통해 병원에 제출한 동의의 철회와 이름·연락처 원본 삭제를 요청합니다. 자녀를 대신해 동의한 경우도 포함됩니다.</p>
+          <p>굿닥에서 직접 또는 법정대리인으로 동의한 병원 약관의 철회와 동의서에 적힌 이름·연락처 원본의 파기를 요청합니다.</p>
         </div>
       </section>
       <details className="wv-retention">
@@ -164,7 +155,8 @@ function VerificationPage({ revised }: { revised: boolean }) {
   const [state, setState] = useState<VerificationState>('ready');
   const [agreed, setAgreed] = useState(() => getCachedAgreement(agreementKey));
   const [requested, setRequested] = useState(() => revised && getCachedAgreement(scopeCacheKey));
-  const readyToVerify = agreed && (!revised || requested);
+  const [familyAgreed, setFamilyAgreed] = useState(() => revised && getCachedAgreement(familyCacheKey));
+  const readyToVerify = agreed && (!revised || (requested && familyAgreed));
   const popup = useRef<Window | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -183,7 +175,11 @@ function VerificationPage({ revised }: { revised: boolean }) {
       popup.current = null;
       if (result === 'success') {
         cacheAgreement(agreementKey, false);
-        if (revised) cacheAgreement(scopeCacheKey, false);
+        if (revised) {
+          cacheAgreement(scopeCacheKey, false);
+          cacheAgreement(familyCacheKey, false);
+        }
+        setFamilyAgreed(false);
         setRequested(false);
         setAgreed(false);
       }
@@ -254,7 +250,6 @@ function VerificationPage({ revised }: { revised: boolean }) {
         {state === 'success' && (
           <>
             <h1 ref={heading} tabIndex={-1}>{revised ? '요청이 접수되었습니다' : '본인확인이 완료되었습니다'}</h1>
-            <p className="wv-intro wva-intro">이번 일로 불편과 걱정을 드린 점 진심으로 사과드립니다.</p>
             <section className="wva-panel wva-scope" aria-label="처리 안내">
               <h2>{revised ? '신청하신 내용을 확인한 뒤 처리하겠습니다.' : '회원 탈퇴·개인정보 파기 요청이 접수되었습니다'}</h2>
               <p>개인정보에 대한 처리 결과는 이메일로 안내해 드리겠습니다.</p>
@@ -286,7 +281,17 @@ function VerificationPage({ revised }: { revised: boolean }) {
                       setRequested(event.target.checked);
                       cacheAgreement(scopeCacheKey, event.target.checked);
                     }} />
-                  <span><strong>[필수]</strong> 위 범위의 회원 탈퇴, 본인·자녀 정보 삭제 및 병원 약관 동의 철회를 요청합니다.</span>
+                  <span><strong>[필수]</strong> 본인 정보 파기와 병원 약관 동의 철회를 요청합니다. 회원인 경우 탈퇴도 요청합니다.</span>
+                </label>
+              )}
+              {revised && (
+                <label className="wv-agreement">
+                  <input type="checkbox" required checked={familyAgreed} disabled={state === 'pending'}
+                    onChange={event => {
+                      setFamilyAgreed(event.target.checked);
+                      cacheAgreement(familyCacheKey, event.target.checked);
+                    }} />
+                  <span><strong>[필수]</strong> 법정대리인으로 자녀 등 가족을 대신해 접수한 적이 있다면, 해당 가족의 개인정보도 함께 파기하는 데 동의합니다.</span>
                 </label>
               )}
               <div className="wv-consent-line">
@@ -310,7 +315,7 @@ function VerificationPage({ revised }: { revised: boolean }) {
         )}
 
         <footer className="wva-contact">
-          <p>· 관련 안내는 굿닥 공식 <a href="https://goodoc.io/notices?id=4" target="_blank" rel="noreferrer">공지사항</a>과 <a href="https://link.goodoc.co.kr/privacy-policy-goodoc" target="_blank" rel="noreferrer">개인정보 처리방침</a>에서 확인하실 수 있습니다.</p>
+          <p>· <a href="https://link.goodoc.co.kr/privacy-policy-goodoc" target="_blank" rel="noreferrer">굿닥 개인정보 처리방침</a></p>
           <p>· 탈퇴·개인정보 파기 문의: <a href="tel:1661-8173">1661-8173</a> / <a href="mailto:privacy@goodoc.co.kr">privacy@goodoc.co.kr</a></p>
           <p className="wv-preview-note">검토용 시안 · 가상 PASS 및 테스트 이메일 사용</p>
         </footer>

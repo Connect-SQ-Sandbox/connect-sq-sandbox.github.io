@@ -131,7 +131,7 @@
   scroll-margin-top: 12px;
 }
 .wv-request-page .wv-scope-privacy h3, .wv-request-page .wv-scope-privacy h2 + h3 { margin-top: 20px; }
-.wv-request-page .wv-scope-actions { position: static; margin: 22px 0 0; padding: 0; background: none; }
+.wv-request-page .wv-scope-actions { z-index: 1; }
 .wv-request-page .wv-agreement {
   align-items: flex-start;
   gap: 8px;
@@ -165,4 +165,15 @@
 }
 @media (max-height: 640px) {
   .wv-withdrawal .wv-demo-header { position: static; }
+}
+/* Keep the notice readable when there is only room to pin the button. */
+@media (max-height: 500px) {
+  .wv-request-page .wv-scope-actions { display: contents; }
+  .wv-request-page .wv-scope-actions > .wv-agreement:first-child { margin-top: 22px; }
+  .wv-request-page .wv-scope-actions .wv-primary {
+    position: sticky;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    z-index: 1;
+    box-shadow: 0 0 0 12px white, 0 calc(12px + env(safe-area-inset-bottom)) 0 12px white;
+  }
 }

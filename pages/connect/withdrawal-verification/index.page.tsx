@@ -137,7 +137,6 @@ function RequestScope() {
             굿닥에서 직접 동의했거나 가족의 법정대리인으로 동의한 병원 약관이 대상입니다. 동의 철회와 동의서에 적힌 이름·연락처 원본 파기를 함께 신청합니다.
           </li>
         </ul>
-        <p className="wv-scope-note">굿닥이 보관하는 정보에만 적용됩니다. 요청 처리 이력과 일부 결제 증빙은 별도로 보관합니다.</p>
       </section>
       <section id="wv-privacy-notice" className="wva-panel wva-privacy wv-scope-privacy" aria-labelledby="wv-privacy-title">
         <h2 id="wv-privacy-title">[본인확인을 위한 개인정보 수집 및 이용 동의]</h2>

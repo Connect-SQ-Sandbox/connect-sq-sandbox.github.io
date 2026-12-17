@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-type VerificationState = 'ready' | 'pending' | 'email' | 'success' | 'failure';
+type VerificationState = 'ready' | 'pending' | 'success' | 'failure';
 type DemoResult = 'success' | 'failure';
 
 const logo = require('../../../assets/curation-price/goodoc-logo.svg');
@@ -8,9 +8,8 @@ const checkboxOff = require('../../../assets/withdrawal-verification/checkbox-of
 const checkboxStyle = { '--wv-checkbox-off': `url("${checkboxOff.replace(/"/g, '%22')}")` } as React.CSSProperties;
 const resultType = 'pass-preview-result';
 const previewTimeoutMs = 120_000;
-const noticeCacheKey = 'withdrawal-notice-v5-agreed';
-const scopeCacheKey = 'withdrawal-scope-v5-acknowledged';
-const privacyCacheKey = 'withdrawal-scope-v5-agreed';
+const noticeCacheKey = 'withdrawal-notice-v6-agreed';
+const scopeCacheKey = 'withdrawal-scope-v6-agreed';
 
 function getCachedAgreement(key: string) {
   try {
@@ -50,120 +49,55 @@ function PassPreviewPopup() {
   );
 }
 
-function ResultEmailForm({ onComplete }: { onComplete: () => void }) {
-  const [email, setEmail] = useState('');
-  const [touched, setTouched] = useState(false);
-  const valid = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email.trim());
-  const showError = touched && !valid;
-
-  return (
-    <form autoComplete="off" noValidate onSubmit={event => {
-      event.preventDefault();
-      if (valid) onComplete();
-    }}>
-      <div className="wva-field">
-        <label htmlFor="wv-result-email">이메일 주소</label>
-        <p id="wv-email-guide">회원 탈퇴·개인정보 파기 결과를 받으실 이메일 주소를 입력해 주세요.</p>
-        <input id="wv-result-email" type="email" placeholder="example@email.com" autoCapitalize="none"
-          spellCheck={false} required maxLength={254} value={email} onChange={event => setEmail(event.target.value)}
-          onBlur={() => setTouched(true)} aria-invalid={showError}
-          aria-describedby={showError ? 'wv-email-guide wv-email-error' : 'wv-email-guide'} />
-        {showError && <p id="wv-email-error" role="alert">
-          {email.trim() ? '이메일 주소를 올바른 형식으로 입력해 주세요.' : '이메일 주소를 입력해 주세요.'}
-        </p>}
-      </div>
-      <button type="submit" className="wv-primary" disabled={!valid}>확인</button>
-    </form>
-  );
-}
-
-function OriginalNotice() {
-  return (
-    <>
-      <h1>굿닥 회원 탈퇴 및 개인정보 파기를 위한 본인인증</h1>
-      <div className="wv-intro wva-intro">
-        <p>PASS로 본인확인을 완료하신 뒤 이메일 주소를 입력해 주세요. 회원 탈퇴 및 개인정보 파기 결과를 입력하신 주소로 안내해 드리겠습니다.</p>
-      </div>
-
-      <section className="wva-panel wva-scope" aria-labelledby="wv-notice-title">
-        <h2 id="wv-notice-title">처리 범위</h2>
-        <p><strong>회원</strong>은 회원 탈퇴와 파기 대상 개인정보 처리를 진행합니다.</p>
-        <p><strong>비회원</strong>은 병원 접수·예약에 사용된 이름·휴대전화번호 등 파기 대상 개인정보를 처리합니다.</p>
-        <p>병원·약국 업무 이력은 유지하며, 병원 동의 응답과 법령상 보존 대상은 해당 기준에 따라 관리합니다.</p>
-      </section>
-
-      <section className="wva-panel wva-privacy" aria-labelledby="wv-privacy-title">
-        <h2 id="wv-privacy-title">[본인확인을 위한 개인정보 수집 및 이용 동의]</h2>
-        <h3>1. 개인정보 수집 및 이용 목적</h3>
-        <p>회원 탈퇴·개인정보 파기 요청자의 본인 확인, 처리 대상 대조, 요청 처리 및 결과 안내에 이용합니다.</p>
-        <h3>2. 수집 및 이용 개인정보</h3>
-        <p>암호화된 이름, 암호화된 휴대전화번호, 암호화된 생년월일, 암호화된 성별, 암호화된 이메일 주소, 동의 여부와 일시</p>
-        <h3>3. 개인정보 수집 및 이용 보유 기간</h3>
-        <p>요청 처리와 최종 결과 안내에 필요한 기간 동안 보관합니다. 필요가 없어진 정보는 지체 없이 파기하며, 법령상 보존 의무가 있는 정보는 해당 기간 동안 분리 보관합니다.</p>
-        <h3>4. 동의 거부 안내</h3>
-        <p>동의를 거부하실 수 있습니다. 동의하지 않으시면 이 화면에서 본인확인을 진행할 수 없으며, 굿닥 고객지원으로 탈퇴·개인정보 파기를 요청하실 수 있습니다.</p>
-      </section>
-    </>
-  );
-}
-
-function RequestScope() {
+function WithdrawalNotice({ revised }: { revised: boolean }) {
   return (
     <>
       <h1 id="wv-scope-title">굿닥 회원 탈퇴 및<br />개인정보 파기를 위한 본인인증</h1>
       <p className="wv-intro wva-intro">
         안녕하세요, 굿닥입니다.<br />
-        아래 내용을 확인한 후 PASS로 본인인증을 해 주세요. 처리 결과는 인증 후 입력하신 이메일로 안내해 드립니다.
+        PASS를 통해 본인 인증하시면 굿닥에서 회원탈퇴와 개인정보 파기를 진행하고 이메일로 결과를 통지해드립니다.
       </p>
-
       <section className="wva-panel wva-scope wv-scope-list" aria-labelledby="wv-notice-title">
         <h2 id="wv-notice-title">처리 범위</h2>
-        <ul>
-          <li>
-            <strong>회원 탈퇴</strong>
-            굿닥 회원인 경우 탈퇴와 함께 계정을 삭제합니다. 앱 이용 중 수집한 개인정보와 계정에 등록한 가족 프로필의 개인정보도 파기합니다.
-          </li>
-          <li>
-            <strong>본인의 접수·예약·진료 정보</strong>
-            회원 여부와 관계없이 PASS로 확인한 이름·휴대전화번호·생년월일 등을 대조해 본인의 기록을 찾습니다. 확인된 기록에 담긴 개인정보를 파기합니다.
-          </li>
-          <li>
-            <strong>자녀 등 가족의 정보</strong>
-            굿닥에서 법정대리인으로 자녀나 가족의 접수·예약을 대신한 이력이 확인되면, 해당 기록에 담긴 가족의 개인정보도 파기합니다. 비회원도 포함됩니다.
-          </li>
-          <li>
-            <strong>병원 약관 동의 철회</strong>
-            굿닥에서 직접 동의했거나 가족의 법정대리인으로 동의한 병원 약관이 대상입니다. 동의 철회와 동의서에 적힌 이름·연락처 원본 파기를 함께 신청합니다.
-          </li>
-        </ul>
+        {revised ? (
+          <ul>
+            <li>굿닥 회원인 경우 탈퇴와 함께 계정을 삭제하고, 앱 이용 정보와 가족 프로필에 담긴 개인정보를 파기합니다.</li>
+            <li>회원 여부와 관계없이 PASS로 확인한 이름·휴대전화번호·생년월일 등을 대조해 본인의 접수·예약·진료 기록에 담긴 개인정보를 파기합니다.</li>
+            <li>법정대리인으로 자녀 등 가족의 접수·예약을 대신한 이력이 확인되면 해당 기록에 담긴 가족의 개인정보도 파기합니다. 비회원도 포함됩니다.</li>
+            <li>굿닥에서 직접 동의했거나 가족의 법정대리인으로 동의한 병원 약관은 동의 철회와 동의서에 적힌 이름·연락처 원본 파기를 함께 신청합니다.</li>
+          </ul>
+        ) : (
+          <ul>
+            <li>회원: 회원 탈퇴와 개인정보 파기</li>
+            <li>비회원: 병원 접수·예약에 사용된 이름·휴대전화번호 등 개인정보 파기</li>
+          </ul>
+        )}
       </section>
-      <section id="wv-privacy-notice" className="wva-panel wva-privacy wv-scope-privacy" aria-labelledby="wv-privacy-title">
+      <section className="wva-panel wva-privacy wv-scope-privacy" aria-labelledby="wv-privacy-title">
         <h2 id="wv-privacy-title">[본인확인을 위한 개인정보 수집 및 이용 동의]</h2>
         <h3>1. 개인정보 수집 및 이용 목적</h3>
-        <p>요청자 본인과 처리 대상을 확인하고, 요청을 처리한 뒤 결과를 안내하는 데 이용합니다.</p>
+        <p>요청자 본인 확인, 회원 탈퇴 및 개인정보 파기 요청을 위한 대조, 처리 및 결과 안내에 이용합니다.</p>
         <h3>2. 수집 및 이용 개인정보</h3>
-        <p>이름, 휴대전화번호, 생년월일, 성별, 이메일 주소(모두 암호화) 및 동의 여부와 일시</p>
-        <h3>3. 개인정보 보유 및 이용 기간</h3>
-        <p>요청 처리와 결과 안내에 필요한 기간까지 보관하고, 필요가 없어진 정보는 지체 없이 파기합니다.</p>
+        <p>암호화된 이름, 암호화된 휴대전화번호, 암호화된 생년월일, 암호화된 성별, 동의여부와 일시</p>
+        <h3>3. 개인정보 수집 및 이용 보유 기간</h3>
+        <p>탈퇴 및 파기 작업에 대한 결과 통지 후 즉시 파기<br />(탈퇴 및 파기 요청일로부터 최대 10영업일 내 통지 후 즉시 파기)</p>
         <h3>4. 동의 거부 안내</h3>
-        <p>동의를 거부하실 수 있습니다. 동의하지 않으시면 이 페이지에서 본인인증을 진행할 수 없으며, 고객지원에 문의하실 수 있습니다.</p>
+        <p>이용자께서는 동의를 거부할 권리가 있습니다. 다만, 탈퇴 및 개인정보 파기 작업을 위해서는 본 동의가 필요하며, 동의 거부 시 상세 내역 열람이 어렵습니다.</p>
       </section>
     </>
   );
 }
 
 function VerificationPage({ revised }: { revised: boolean }) {
-  const agreementKey = revised ? privacyCacheKey : noticeCacheKey;
+  const agreementKey = revised ? scopeCacheKey : noticeCacheKey;
   const [state, setState] = useState<VerificationState>('ready');
   const [agreed, setAgreed] = useState(() => getCachedAgreement(agreementKey));
-  const [scopeAcknowledged, setScopeAcknowledged] = useState(() => revised && getCachedAgreement(scopeCacheKey));
-  const isScopePage = revised && (state === 'ready' || state === 'pending');
-  const readyToVerify = agreed && (!revised || scopeAcknowledged);
+  const isScopePage = state === 'ready' || state === 'pending';
   const popup = useRef<Window | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    if (state === 'email' || state === 'success' || state === 'failure') {
+    if (state === 'success' || state === 'failure') {
       heading.current?.focus();
       window.scrollTo(0, 0);
     }
@@ -177,11 +111,9 @@ function VerificationPage({ revised }: { revised: boolean }) {
       popup.current = null;
       if (result === 'success') {
         cacheAgreement(agreementKey, false);
-        if (revised) cacheAgreement(scopeCacheKey, false);
-        setScopeAcknowledged(false);
         setAgreed(false);
       }
-      setState(result === 'success' ? 'email' : 'failure');
+      setState(result);
     }
 
     function readResult(event: MessageEvent) {
@@ -203,10 +135,10 @@ function VerificationPage({ revised }: { revised: boolean }) {
       window.clearInterval(closeCheck);
       window.clearTimeout(responseTimeout);
     };
-  }, [state, agreementKey, revised]);
+  }, [state, agreementKey]);
 
   function startVerification() {
-    if (!readyToVerify) return;
+    if (!agreed) return;
     if (popup.current && !popup.current.closed) {
       popup.current.focus();
       return;
@@ -237,19 +169,12 @@ function VerificationPage({ revised }: { revised: boolean }) {
           </select>
         ) : <span className="wva-preview">검토용 · 실제 접수 없음</span>}
       </header>
-      <main className={state === 'email' ? 'wv-main wv-email-stage' : 'wv-main'}>
-        {state === 'email' && (
-          <>
-            <h1 ref={heading} tabIndex={-1}>처리 결과를 받을 이메일 주소</h1>
-            <p className="wv-intro wva-intro">본인확인이 완료되었습니다. 입력하신 주소로 요청 처리 결과를 안내해 드리겠습니다.</p>
-            <ResultEmailForm onComplete={() => setState('success')} />
-          </>
-        )}
+      <main className="wv-main">
         {state === 'success' && (
           <>
-            <h1 ref={heading} tabIndex={-1}>{revised ? '요청이 접수되었습니다' : '본인확인이 완료되었습니다'}</h1>
+            <h1 ref={heading} tabIndex={-1}>본인확인이 완료되었습니다</h1>
             <section className="wva-panel wva-scope" aria-label="처리 안내">
-              <h2>{revised ? '신청하신 내용을 확인한 뒤 처리하겠습니다.' : '회원 탈퇴·개인정보 파기 요청이 접수되었습니다'}</h2>
+              <h2>회원 탈퇴·개인정보 파기 요청이 접수되었습니다</h2>
               <p>개인정보에 대한 처리 결과는 이메일로 안내해 드리겠습니다.</p>
             </section>
           </>
@@ -267,36 +192,23 @@ function VerificationPage({ revised }: { revised: boolean }) {
           </>
         )}
 
-        {(state === 'ready' || state === 'pending') && (
+        {isScopePage && (
           <div className="wv-notice-content">
-            {revised ? <RequestScope /> : <OriginalNotice />}
+            <WithdrawalNotice revised={revised} />
 
-            <div className={revised ? 'wva-actions wv-scope-actions' : 'wva-actions'}
-              style={revised ? checkboxStyle : undefined}>
-              {revised && (
-                <label className="wv-agreement">
-                  <input type="checkbox" required checked={scopeAcknowledged} disabled={state === 'pending'}
-                    aria-describedby="wv-notice-title"
-                    onChange={event => {
-                      setScopeAcknowledged(event.target.checked);
-                      cacheAgreement(scopeCacheKey, event.target.checked);
-                    }} />
-                  <span><strong>[필수]</strong> 회원 탈퇴·개인정보 파기 시 삭제되는 정보에 대한 안내를 읽고 동의합니다.</span>
-                </label>
-              )}
-              <div className="wv-consent-line">
-                <label className="wv-agreement">
-                  <input type="checkbox" required checked={agreed} disabled={state === 'pending'}
-                    onChange={event => {
-                      const checked = event.target.checked;
-                      setAgreed(checked);
-                      cacheAgreement(agreementKey, checked);
-                    }} />
-                  <span>{revised ? <strong>[필수] </strong> : '안내를 읽었으며 '}개인정보 수집·이용에 동의합니다.</span>
-                </label>
-                {revised && <a href="#wv-privacy-notice" aria-label="개인정보 수집·이용 안내 보기">보기</a>}
-              </div>
-              <button className="wv-primary" type="button" onClick={startVerification} disabled={!readyToVerify}>
+            <div className="wva-actions wv-scope-actions" style={checkboxStyle}>
+              <label className="wv-agreement">
+                <input type="checkbox" required checked={agreed} disabled={state === 'pending'}
+                  onChange={event => {
+                    const checked = event.target.checked;
+                    setAgreed(checked);
+                    cacheAgreement(agreementKey, checked);
+                  }} />
+                <span>{revised
+                  ? '[필수] 처리 범위를 읽었으며, 개인정보 수집·이용 방식에 동의합니다.'
+                  : '안내를 읽었으며 개인정보 수집·이용에 동의합니다.'}</span>
+              </label>
+              <button className="wv-primary" type="button" onClick={startVerification} disabled={!agreed}>
                 {state === 'pending' ? 'PASS 창 다시 보기' : '본인인증 진행'}
               </button>
               {state === 'pending' && <p className="wv-pending" role="status">PASS 본인확인 결과를 기다리고 있습니다.</p>}
@@ -307,7 +219,7 @@ function VerificationPage({ revised }: { revised: boolean }) {
         <footer className="wva-contact">
           <p>· <a href="https://link.goodoc.co.kr/privacy-policy-goodoc" target="_blank" rel="noreferrer">굿닥 개인정보 처리방침</a></p>
           <p>· 탈퇴·개인정보 파기 문의: <a href="tel:1661-8173">1661-8173</a> / <a href="mailto:privacy@goodoc.co.kr">privacy@goodoc.co.kr</a></p>
-          <p className="wv-preview-note">검토용 시안 · 가상 PASS 및 테스트 이메일 사용</p>
+          <p className="wv-preview-note">검토용 시안 · 가상 PASS 사용 · 실제 접수 없음</p>
         </footer>
       </main>
     </div>

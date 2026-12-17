@@ -74,7 +74,6 @@
 }
 .wv-withdrawal .wva-field + .wv-primary { margin-top: 24px; }
 .wv-withdrawal .wva-contact { margin-top: 32px; }
-.wv-withdrawal .wv-email-stage .wva-contact { margin-top: 64px; }
 .wv-withdrawal .wva-contact a[href^=https] { text-decoration: underline; text-underline-offset: 2px; }
 .wv-popup { padding: 24px; }
 .wv-popup-card { max-width: 400px; margin: 0 auto; }
@@ -84,7 +83,7 @@
   .wv-popup { padding: 18px; }
 }
 
-/* Withdrawal scope preview. Keep the shared verification and email forms unchanged. */
+/* Withdrawal scope preview. Keep the shared verification styles unchanged. */
 .wv-withdrawal .wv-demo-header {
   position: sticky;
   top: 0;
@@ -92,16 +91,6 @@
   background: #fff;
 }
 .wv-demo-header .wva-preview { min-height: 30px; display: flex; align-items: center; }
-.wv-consent-line { display: flex; align-items: center; justify-content: space-between; }
-.wv-consent-line label { flex: 1; }
-.wv-consent-line a {
-  padding: 10px 2px 10px 8px;
-  font-size: 13px;
-  color: var(--wv-muted);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.wv-consent-line + .wv-primary { margin-top: 10px; }
 
 /* First step only. The review toggle and simulation note stay outside the request form. */
 .wv-request-page { letter-spacing: normal; line-height: 24px; }
@@ -121,9 +110,10 @@
 }
 .wv-request-page .wv-intro { margin-top: 12px; }
 .wv-request-page .wv-scope-list { background: #f5faff; border-color: #e5f2ff; line-height: 22px; }
-.wv-scope-list ul { margin: 10px 0 0; padding: 0; list-style: none; }
-.wv-scope-list li + li { margin-top: 12px; }
-.wv-scope-list strong { display: block; margin-bottom: 2px; }
+.wv-scope-list ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.wv-scope-list li { padding-left: .55em; text-indent: -.55em; }
+.wv-scope-list li::before { content: '· '; }
+.wv-scope-list li + li { margin-top: 6px; }
 .wv-request-page .wv-scope-privacy {
   padding: 13px;
   font-size: 13px;
@@ -141,15 +131,13 @@
   line-height: 22px;
 }
 .wv-request-page .wv-scope-actions .wv-agreement input { width: 22px; height: 22px; }
+.wv-request-page .wv-agreement span { text-wrap: balance; }
 @media (forced-colors: none) {
   .wv-request-page .wv-agreement input:not(:checked) {
     appearance: none;
     background: var(--wv-checkbox-off) center/contain no-repeat;
   }
 }
-.wv-request-page .wv-agreement strong { font-weight: inherit; }
-.wv-request-page .wv-scope-actions > .wv-agreement + * { margin-top: 14px; }
-.wv-request-page .wv-consent-line a { padding-block: 0; }
 .wv-request-page .wv-scope-actions .wv-primary { margin-top: 16px; font-weight: 600; }
 .wv-request-page .wv-primary:disabled { background: #caced8; color: white; }
 .wv-request-page .wva-contact { margin-top: 24px; }

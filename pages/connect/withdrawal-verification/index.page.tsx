@@ -55,7 +55,7 @@ function WithdrawalNotice({ revised }: { revised: boolean }) {
       <h1 id="wv-scope-title">굿닥 회원 탈퇴 및<br />개인정보 파기를 위한 본인인증</h1>
       <p className="wv-intro wva-intro">
         안녕하세요, 굿닥입니다.<br />
-        PASS를 통해 본인 인증하시면 굿닥에서 회원탈퇴와 개인정보 파기를 진행하고 이메일로 결과를 통지해드립니다.
+        PASS를 통해 본인 인증하시면 굿닥에서 회원탈퇴와 개인정보 파기를 진행하고 이메일 또는 문자로 결과를 통지해드립니다.
       </p>
       <section className="wva-panel wva-scope wv-scope-list" aria-labelledby="wv-notice-title">
         <h2 id="wv-notice-title">처리 범위</h2>

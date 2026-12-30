@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   FiArrowLeft, FiCheck, FiChevronRight, FiClock, FiFileText,
-  FiActivity, FiHome, FiMail, FiMenu, FiRotateCcw,
+  FiActivity, FiHome, FiMail, FiMenu, FiMoreHorizontal, FiRotateCcw,
   FiUser, FiAlertCircle,
 } from 'react-icons/fi';
 
+const appPreviewUrl = 'https://connect-sq-sandbox.github.io/out/withdrawal-app.html?entry=my-reviews';
+const reviewQr = require('../../assets/withdrawal-web/my-reviews-preview-qr.png');
 const logo = require('../../assets/curation-price/goodoc-logo.svg');
 const appFamilyIcon = require('../../assets/withdrawal-app/ic_short_cut_familySetting.svg');
 const appReviewIcon = require('../../assets/withdrawal-app/ic_short_cut_history_review.svg');
@@ -41,6 +43,84 @@ function AppToolbar({ onReview }: { onReview: () => void }) {
   );
 }
 
+function ReviewNotice({ channel, onOpen }: { channel: Channel; onOpen: () => void }) {
+  return (
+    <section className="wn-panel wn-notice-panel wn-review-notice">
+      <h2>작성한 리뷰는 어떻게 처리되나요?</h2>
+      <dl className="wn-review-rules">
+        <div><dt>삭제되는 정보</dt><dd>작성자 이름·이메일 등 개인을 알아볼 수 있는 정보와 리뷰에 올린 사진을 삭제합니다. 리뷰에서 접수·예약·진료 기록으로 이어지는 연결도 끊습니다.</dd></div>
+        <div><dt>남는 정보</dt><dd>작성자는 ‘탈퇴한 회원’으로 표시됩니다. 별점·선택형 평가·작성일과, 이름·연락처·방문일처럼 작성자를 알아볼 수 있는 내용을 지운 본문이 남을 수 있습니다.</dd></div>
+      </dl>
+      <p>누가 작성했는지 알아볼 수 있는 내용을 지우기 어려운 경우에는 리뷰를 삭제합니다.</p>
+      <div className="wn-review-next">
+        <h3>리뷰 전체를 삭제하고 싶으신가요?</h3>
+        {channel === 'web' ? <>
+          <p>탈퇴 전에 굿닥 앱에서 로그인한 뒤 <strong>더보기 → 나의 리뷰 → ⋯ → 삭제하기</strong>를 눌러 주세요.</p>
+          <div className="wn-review-qr">
+            <a href={appPreviewUrl} target="_blank" rel="noopener noreferrer" aria-label="나의 리뷰 QR로 앱 로그인 시안 열기">
+              <img src={reviewQr} alt="굿닥 앱 로그인 시안으로 이동하는 QR 코드" width="100" height="100" />
+            </a>
+            <div>
+              <p>휴대폰 카메라로 QR을 스캔하세요. 앱이 없으면 설치한 뒤 로그인해 주세요.</p>
+              <a className="wn-inline" href={appPreviewUrl} target="_blank" rel="noopener noreferrer">앱 로그인 시안 열기 <FiChevronRight aria-hidden="true" /></a>
+            </div>
+          </div>
+          <p className="wn-footnote">리뷰 삭제가 끝나면 이 웹 화면으로 돌아와 탈퇴 요청을 계속해 주세요.</p>
+        </> : <>
+          <p>탈퇴 전에 ‘나의 리뷰’에서 <strong>⋯ → 삭제하기</strong>를 눌러 주세요. 삭제한 뒤 뒤로 가면 이 화면에서 계속할 수 있습니다.</p>
+          <button className="wn-inline" type="button" onClick={onOpen}>나의 리뷰로 이동 <FiChevronRight aria-hidden="true" /></button>
+        </>}
+      </div>
+    </section>
+  );
+}
+
+function ReviewList({ deleted, onDelete }: { deleted: boolean; onDelete: () => void }) {
+  const [tab, setTab] = useState<'hospital' | 'clinic'>('hospital');
+  const [dialogStep, setDialogStep] = useState<'menu' | 'confirm'>('menu');
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  function openMenu() {
+    setDialogStep('menu');
+    dialog.current?.showModal();
+  }
+
+  function deleteReview() {
+    dialog.current?.close();
+    onDelete();
+  }
+
+  return <>
+    <div className="wn-review-tabs" aria-label="리뷰 분류">
+      <button type="button" aria-pressed={tab === 'hospital'} onClick={() => setTab('hospital')}>병원 진료</button>
+      <button type="button" aria-pressed={tab === 'clinic'} onClick={() => setTab('clinic')}>시술혜택</button>
+    </div>
+    {deleted || tab === 'clinic'
+      ? <p className="wn-review-empty">작성하신 리뷰가 없어요</p>
+      : <article className="wn-review-list-card">
+          <div className="wn-review-card-heading">
+            <div><h2>예시의원</h2><span>내원</span></div>
+            <button type="button" className="wn-icon" aria-label="리뷰 더보기" onClick={openMenu}><FiMoreHorizontal aria-hidden="true" /></button>
+          </div>
+          <div className="wn-review-meta"><span className="wn-stars" aria-label="별 4개">★★★★☆</span><strong>4.0</strong><span>2026. 12. 10</span></div>
+          <p>접수가 편리했어요.</p>
+        </article>}
+    <dialog ref={dialog} className={'wn-review-dialog wn-review-dialog-' + dialogStep} aria-label={dialogStep === 'menu' ? '리뷰 메뉴' : '리뷰 삭제 확인'}>
+      {dialogStep === 'menu' ? <>
+        <button type="button" className="wn-review-menu-action" onClick={() => setDialogStep('confirm')}>삭제하기</button>
+        <button type="button" className="wn-review-menu-action" onClick={() => dialog.current?.close()}>닫기</button>
+      </> : <>
+        <h2>리뷰를 삭제하시겠어요?</h2>
+        <p>삭제한 리뷰는 복구할 수 없습니다.</p>
+        <div className="wn-review-dialog-actions">
+          <button type="button" className="wn-button wn-secondary" onClick={() => dialog.current?.close()}>취소</button>
+          <button type="button" className="wn-button wn-primary" onClick={deleteReview}>삭제</button>
+        </div>
+      </>}
+    </dialog>
+  </>;
+}
+
 function GroupRow({ label, detail, onClick }: { label: string; detail?: string; onClick?: () => void }) {
   const content = <><span>{label}</span>{detail ? <span className="wn-muted">{detail}</span> : <FiChevronRight aria-hidden="true" />}</>;
   return onClick
@@ -62,8 +142,12 @@ function Status({ kind, title, children }: { kind: 'ok' | 'wait' | 'alert' | 'in
 export function WithdrawalPreview({ channel }: { channel: Channel }) {
   const isApp = channel === 'app';
   const [scenario, setScenario] = useState<Scenario>('member');
-  const [signedIn, setSignedIn] = useState(isApp);
-  const [stack, setStack] = useState<Step[]>([isApp ? 'more' : 'start']);
+  const [fromWebReviewLink] = useState(
+    () => isApp && new URLSearchParams(window.location.search).get('entry') === 'my-reviews'
+  );
+  const [signedIn, setSignedIn] = useState(isApp && !fromWebReviewLink);
+  const [stack, setStack] = useState<Step[]>(fromWebReviewLink ? ['more', 'login'] : [isApp ? 'more' : 'start']);
+  const [reviewAfterLogin, setReviewAfterLogin] = useState(fromWebReviewLink);
   const [agreed, setAgreed] = useState(false);
   const [readScope, setReadScope] = useState(false);
   const [emailConfirmed, setEmailConfirmed] = useState(false);
@@ -91,6 +175,7 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
     setEmailConfirmed(false);
     setReviewDeleted(false);
     setAuthVerified(false);
+    setReviewAfterLogin(false);
     setRetried(false);
     setMailPreview(false);
     if (demo.current) demo.current.open = false;
@@ -117,8 +202,26 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
     else push('checking');
   }
 
+  function openReview() {
+    if (signedIn) push('review');
+    else {
+      setReviewAfterLogin(true);
+      push('login');
+    }
+  }
+
+  function openAccountLogin() {
+    setReviewAfterLogin(false);
+    push('login');
+  }
+
   function logIn() {
     setSignedIn(true);
+    if (reviewAfterLogin) {
+      setReviewAfterLogin(false);
+      replace('review');
+      return;
+    }
     setScenario('member');
     setReadScope(false);
     setStack([isApp ? 'more' : 'start', 'notice']);
@@ -141,11 +244,17 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
     email: '결과 수신 이메일', received: '요청 접수', done: '처리 결과', runError: '처리 상태',
   };
   const scope = [
-    ...(isMember ? ['굿닥 계정과 앱 이용 정보', '등록 가족 프로필의 개인정보'] : []),
-    '접수·예약 기록에 담긴 개인정보',
-    ...(isMember ? ['진료·조제 기록에 담긴 개인정보', '저장된 결제수단'] : []),
-    ...(isMember ? [] : ['대리 접수 기록에 담긴 가족의 개인정보']),
-    '병원 약관 동의 철회 및 동의서의 개인 식별정보 파기',
+    ...(isMember ? [
+      ['굿닥 계정과 앱 이용 정보', '계정과 프로필의 이름·연락처·이메일, 계정에 연결된 앱 이용 정보를 삭제합니다.'],
+      ['등록 가족 프로필', '현재 계정에 등록된 가족 프로필과, 연결이 확인된 가족 기록의 개인정보를 삭제합니다.'],
+    ] : []),
+    ['접수·예약 개인정보', '접수·예약 기록에서 이름, 연락처, 생년월일 등 개인을 알아볼 수 있는 정보를 삭제합니다. 접수·예약 일시와 상태 등 병원 업무 이력은 남을 수 있습니다.'],
+    ...(isMember ? [
+      ['진료·조제 개인정보', '진료·조제 기록에서 연락처, 주소 등 파기 대상 개인정보와 개인 식별 연결을 제거합니다.'],
+      ['저장된 결제수단', '등록한 카드·결제수단 연결을 삭제합니다. 보존이 필요한 결제 금액과 거래 이력은 정해진 기준으로 보관합니다.'],
+    ] : []),
+    ...(isMember ? [] : [['대리 접수 개인정보', '법정대리인으로 접수한 사실이 확인된 기록에서 가족의 파기 대상 개인정보를 삭제합니다.']]),
+    ['병원 약관 동의', '확인된 병원 약관 동의를 철회하고, 동의서에 적힌 이름·연락처 원본을 삭제합니다. 동의·철회 이력은 정해진 기준으로 남을 수 있습니다.'],
   ];
 
   let content: React.ReactNode;
@@ -164,14 +273,14 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
           <section className="wn-profile">
             {signedIn
               ? <><div><strong>예시 사용자님</strong><p>내 정보 관리</p></div><FiChevronRight aria-hidden="true" /></>
-              : <button type="button" className="wn-profile-login" onClick={() => push('login')}>
+              : <button type="button" className="wn-profile-login" onClick={openAccountLogin}>
                   <strong>로그인 또는 회원가입</strong><FiChevronRight aria-hidden="true" />
                 </button>}
           </section>
           {!signedIn && <div className="wn-app-login-links">
             <button type="button" className="wn-inline" onClick={() => push('start')}>회원 탈퇴·개인정보 파기 <FiChevronRight aria-hidden="true" /></button>
           </div>}
-          <AppToolbar onReview={() => push(signedIn ? 'review' : 'login')} />
+          <AppToolbar onReview={openReview} />
           <div className="wn-more-menu">
             <section className="wn-feature-list"><h2>아이 건강</h2>
               <GroupRow label="접종·검진 수첩" /><GroupRow label="성장 기록" /><GroupRow label="자녀 예상키 계산기" />
@@ -204,8 +313,14 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
         <h1>굿닥 회원 탈퇴 및 <br />개인정보 파기</h1>
         <p className="wn-intro">본인확인 후 처리할 정보를 확인할 수 있습니다. 가입된 굿닥 계정이 확인되면 회원 탈퇴를 포함한 처리 범위를 보여드립니다.</p>
         <section className="wn-panel wn-scope-panel"><h2>처리 범위</h2>
-          <ul><li>굿닥 계정과 앱 이용 정보</li><li>접수·예약·진료 기록에 담긴 개인정보</li><li>대리 접수가 확인된 가족의 개인정보</li><li>병원 약관 동의 철회 및 동의서에 담긴 개인 식별정보</li></ul>
+          <ul>
+            <li>계정이 확인되면 계정과 이름·연락처·이메일 등 계정 정보를 삭제합니다.</li>
+            <li>접수·예약·진료 기록에서 파기 대상 이름·연락처·생년월일 등을 삭제합니다. 병원·약국 업무 이력은 남을 수 있습니다.</li>
+            <li>법정대리인으로 대리 접수한 기록이 확인되면 해당 가족의 파기 대상 개인정보도 삭제합니다.</li>
+            <li>확인된 병원 약관 동의를 철회하고, 동의서에 적힌 이름·연락처 원본을 삭제합니다.</li>
+          </ul>
         </section>
+        {!isApp && <ReviewNotice channel={channel} onOpen={openReview} />}
         {signedIn && <p className="wn-session"><FiUser aria-hidden="true" /> 로그인된 계정으로 진행합니다.</p>}
         {!signedIn && <section className="wn-panel wn-notice-panel wn-privacy-panel">
           <h2>[본인확인을 위한 개인정보 수집 및 이용 동의]</h2>
@@ -222,19 +337,21 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
           <span><strong>[필수]</strong> 개인정보 수집·이용에 동의합니다.</span>
         </label>
         {primary('본인인증으로 계속', () => push('pass'), !agreed)}
-        <button type="button" className="wn-text-button" onClick={() => push('login')}>로그인해서 진행</button>
+        <button type="button" className="wn-text-button" onClick={openAccountLogin}>로그인해서 진행</button>
       </>;
       break;
     case 'login':
       content = <div className="wn-login">
         <img src={logo} alt="굿닥" width="104" />
         <h1>간편 로그인으로<br />더 다양한 서비스를 이용하세요.</h1>
-        <p className="wn-intro">로그인한 계정의 회원 탈퇴를 진행할 수 있습니다.</p>
+        <p className="wn-intro">{reviewAfterLogin
+          ? '로그인하면 나의 리뷰에서 작성한 리뷰를 확인하고 삭제할 수 있습니다.'
+          : '로그인한 계정의 회원 탈퇴를 진행할 수 있습니다.'}</p>
       </div>;
       actions = <>
         <button type="button" className="wn-button wn-kakao" onClick={logIn}>카카오로 시작하기</button>
         <button type="button" className="wn-button wn-apple" onClick={logIn}>Apple로 시작하기</button>
-        <button type="button" className="wn-text-button" onClick={() => replace('start')}>본인인증으로 진행</button>
+        {!reviewAfterLogin && <button type="button" className="wn-text-button" onClick={() => replace('start')}>본인인증으로 진행</button>}
       </>;
       break;
     case 'notice':
@@ -246,13 +363,8 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
             <li>삭제되는 정보와 탈퇴 후 남는 항목을 다음 화면에서 확인해 주세요.</li>
           </ol>
         </section>
-        <section><h2>탈퇴 후 남는 리뷰</h2>
-          <ol>
-            <li>작성자 식별정보와 진료 기록 연결, 사진은 삭제합니다.</li>
-            <li>별점과 식별 단서를 제거한 본문은 남을 수 있습니다.</li>
-          </ol>
-          <button className="wn-inline" type="button" onClick={() => push('review')}>나의 리뷰 <FiChevronRight aria-hidden="true" /></button>
-        </section>
+        {!reviewDeleted && <ReviewNotice channel={channel} onOpen={openReview} />}
+        {reviewDeleted && <p className="wn-reviewed"><FiCheck aria-hidden="true" /> 작성한 리뷰를 삭제했습니다.</p>}
       </div>;
       actions = primary('처리 대상 확인', () => beginLookup());
       break;
@@ -278,12 +390,12 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
           ? '요청을 확정하면 굿닥 계정이 삭제되고 회원 탈퇴가 진행됩니다. 아래 개인정보도 함께 파기되며 복구할 수 없습니다.'
           : '요청을 확정하면 아래 항목에 포함된 개인정보를 파기합니다. 파기한 개인정보는 복구할 수 없습니다.'}</p>
         <section className="wn-panel wn-scope-panel"><h2>처리할 항목</h2>
-          <ul className="wn-scope-items">{scope.map(item => <li key={item}><FiCheck aria-hidden="true" />{item}</li>)}</ul>
+          <ul className="wn-scope-items">{scope.map(([label, description]) => (
+            <li key={label}><FiCheck aria-hidden="true" /><div><strong>{label}</strong><p>{description}</p></div></li>
+          ))}</ul>
         </section>
-        {isMember && !reviewDeleted && <section className="wn-panel wn-notice-panel"><h2>탈퇴 후 남는 리뷰</h2>
-          <p>작성자 식별정보와 진료 기록 연결, 사진은 삭제합니다. 별점·선택형 평가·작성일과 식별 단서를 제거한 본문은 남을 수 있습니다.</p>
-          <button type="button" className="wn-inline" onClick={() => push('review')}>나의 리뷰에서 삭제 <FiChevronRight aria-hidden="true" /></button>
-        </section>}
+        {isMember && !reviewDeleted && <ReviewNotice channel={channel} onOpen={openReview} />}
+        {isMember && reviewDeleted && <p className="wn-reviewed"><FiCheck aria-hidden="true" /> 작성한 리뷰를 삭제했습니다.</p>}
         <p className="wn-footnote">개인정보를 제거한 병원·약국의 업무 이력과 보존 대상 정보는 정해진 기준에 따라 남을 수 있습니다.</p>
       </>;
       actions = <>
@@ -295,15 +407,13 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
       </>;
       break;
     case 'review':
-      content = <>
-        <h1>나의 리뷰</h1>
-        {reviewDeleted ? <p className="wn-intro">표시할 리뷰가 없습니다.</p> :
-          <section className="wn-panel wn-notice-panel wn-review-card"><h2>예시의원</h2>
-            <p className="wn-stars" aria-label="별점 4점">★★★★☆</p><p>접수가 편리했어요.</p>
-            <button type="button" className="wn-inline" onClick={() => { setReviewDeleted(true); setReadScope(false); }}>이 리뷰 삭제</button>
-          </section>}
-      </>;
-      actions = primary('돌아가기', back);
+      content = <ReviewList deleted={reviewDeleted} onDelete={() => {
+        setReviewDeleted(true);
+        setReadScope(false);
+      }} />;
+      if (fromWebReviewLink && stack.length === 2) {
+        actions = <p className="wn-footnote">리뷰 삭제를 마쳤다면 요청을 시작한 웹 화면에서 계속해 주세요.</p>;
+      }
       break;
     case 'email':
       content = <>
@@ -328,7 +438,7 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
       break;
     case 'ambiguous':
       content = <Status kind="info" title="계정을 추가로 확인해 주세요">로그인하면 현재 계정의 탈퇴와 정보 파기를 진행할 수 있습니다.</Status>;
-      actions = <>{primary('로그인해서 진행', () => push('login'))}{secondary('돌아가기', () => reset(false))}</>;
+      actions = <>{primary('로그인해서 진행', openAccountLogin)}{secondary('돌아가기', () => reset(false))}</>;
       break;
     case 'lookupError':
       content = <Status kind="alert" title="처리 대상을 확인하지 못했어요">일시적인 오류가 발생했습니다. 잠시 뒤 다시 시도해 주세요.</Status>;
@@ -397,7 +507,7 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
           </div>
           <header className={'wn-header wn-app-header ' + (step === 'more' ? 'wn-more-header' : '')}>
             {canGoBack && <button type="button" className="wn-icon" aria-label="이전 화면" onClick={back}><FiArrowLeft /></button>}
-            <strong>{titleByStep[step] || '회원 탈퇴·개인정보 파기'}</strong>
+            <strong role={step === 'review' ? 'heading' : undefined} aria-level={step === 'review' ? 1 : undefined}>{titleByStep[step] || '회원 탈퇴·개인정보 파기'}</strong>
             {step === 'more' && <button type="button" className="wn-icon wn-settings-link" aria-label="설정" onClick={() => push('settings')}><img src={appSettingsIcon} width="24" height="24" alt="" /></button>}
           </header>
           <div ref={stage} className="wn-scroll">{screenContent}</div>

@@ -1,11 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   FiArrowLeft, FiCheck, FiChevronRight, FiClock, FiFileText,
-  FiHome, FiMail, FiMapPin, FiMenu, FiRotateCcw, FiSearch, FiSettings,
+  FiActivity, FiHome, FiMail, FiMenu, FiRotateCcw,
   FiUser, FiAlertCircle,
 } from 'react-icons/fi';
 
 const logo = require('../../assets/curation-price/goodoc-logo.svg');
+const appFamilyIcon = require('../../assets/withdrawal-app/ic_short_cut_familySetting.svg');
+const appReviewIcon = require('../../assets/withdrawal-app/ic_short_cut_history_review.svg');
+const appLikeIcon = require('../../assets/withdrawal-app/ic_short_cut_like_list.svg');
+const appSettingsIcon = require('../../assets/withdrawal-app/ic_settings.svg');
 
 const scenarios = {
   member: '회원 · 계정과 파기 대상 있음',
@@ -26,6 +30,16 @@ type Step = 'more' | 'settings' | 'start' | 'login' | 'notice' | 'pass' | 'authF
 const emailAddress = 'sample@example.com';
 const memberless: Scenario[] = ['guest', 'empty', 'ambiguous', 'lookupError'];
 const finalSteps: Step[] = ['received', 'runError', 'done'];
+
+function AppToolbar({ onReview }: { onReview: () => void }) {
+  return (
+    <div className="wn-app-tools">
+      <div><img src={appFamilyIcon} width="40" height="40" alt="" /><span>가족관리</span></div>
+      <button type="button" onClick={onReview}><img src={appReviewIcon} width="40" height="40" alt="" /><span>나의 리뷰</span></button>
+      <div><img src={appLikeIcon} width="40" height="40" alt="" /><span>즐겨찾기</span></div>
+    </div>
+  );
+}
 
 function GroupRow({ label, detail, onClick }: { label: string; detail?: string; onClick?: () => void }) {
   const content = <><span>{label}</span>{detail ? <span className="wn-muted">{detail}</span> : <FiChevronRight aria-hidden="true" />}</>;
@@ -58,6 +72,7 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
   const [retried, setRetried] = useState(false);
   const [mailPreview, setMailPreview] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
+  const demo = useRef<HTMLDetailsElement>(null);
   const heading = useRef<HTMLDivElement>(null);
   const step = stack[stack.length - 1];
   const isMember = signedIn || !memberless.includes(scenario);
@@ -78,12 +93,14 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
     setAuthVerified(false);
     setRetried(false);
     setMailPreview(false);
+    if (demo.current) demo.current.open = false;
   }
 
   useEffect(() => {
-    stage.current?.scrollTo({ top: 0 });
+    if (isApp) stage.current?.scrollTo({ top: 0 });
+    else window.scrollTo({ top: 0 });
     heading.current?.focus({ preventScroll: true });
-  }, [step]);
+  }, [step, isApp]);
 
   useEffect(() => {
     if (step !== 'checking') return;
@@ -145,22 +162,28 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
       content = (
         <div className="wn-app-more">
           <section className="wn-profile">
-            <span className="wn-avatar"><FiUser aria-hidden="true" /></span>
-            <div><strong>{signedIn ? '예시 사용자님' : '로그인하고 굿닥을 이용해 보세요'}</strong>
-              <p>{signedIn ? '내 정보와 이용 내역을 확인하세요.' : '간편 로그인으로 더 다양한 서비스를 이용하세요.'}</p>
-            </div>
+            {signedIn
+              ? <><div><strong>예시 사용자님</strong><p>내 정보 관리</p></div><FiChevronRight aria-hidden="true" /></>
+              : <button type="button" className="wn-profile-login" onClick={() => push('login')}>
+                  <strong>로그인 또는 회원가입</strong><FiChevronRight aria-hidden="true" />
+                </button>}
           </section>
           {!signedIn && <div className="wn-app-login-links">
-            {primary('로그인', () => push('login'))}
-            {secondary('회원 탈퇴·개인정보 파기', () => push('start'))}
+            <button type="button" className="wn-inline" onClick={() => push('start')}>회원 탈퇴·개인정보 파기 <FiChevronRight aria-hidden="true" /></button>
           </div>}
-          <section className="wn-feature-list"><h2>내 활동</h2>
-            <GroupRow label="나의 리뷰" onClick={signedIn ? () => push('review') : undefined} />
-            <GroupRow label="예약·접수 내역" /><GroupRow label="가족 관리" />
-          </section>
-          <section className="wn-feature-list"><h2>이용 안내</h2>
-            <GroupRow label="고객센터 · 문의" />
-          </section>
+          <AppToolbar onReview={() => push(signedIn ? 'review' : 'login')} />
+          <div className="wn-more-menu">
+            <section className="wn-feature-list"><h2>아이 건강</h2>
+              <GroupRow label="접종·검진 수첩" /><GroupRow label="성장 기록" /><GroupRow label="자녀 예상키 계산기" />
+            </section>
+            <section className="wn-feature-list"><h2>건강 관리</h2>
+              <GroupRow label="약 먹기 알림" /><GroupRow label="건강검진 내역" />
+            </section>
+            <section className="wn-feature-list"><h2>콘텐츠</h2><GroupRow label="건강매거진" /><GroupRow label="투표" /></section>
+            <section className="wn-feature-list"><h2>고객센터 · 문의</h2>
+              <GroupRow label="공지사항" /><GroupRow label="서비스 이용 문의" /><GroupRow label="병원 / 약국 가입 문의" />
+            </section>
+          </div>
         </div>
       );
       break;
@@ -169,7 +192,7 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
         <div className="wn-settings">
           {signedIn && <section><h2>알림</h2><GroupRow label="알림 설정" /></section>}
           <section><h2>약관・정보</h2><GroupRow label="약관 및 개인정보 처리 동의" /><GroupRow label="굿닥 버전" detail="예시 버전" /></section>
-          <section><h2>계정</h2>
+          <section><h2>계정 관리</h2>
             {signedIn && <GroupRow label="로그아웃" onClick={() => reset(false, 'guest')} />}
             <GroupRow label={signedIn ? '회원 탈퇴' : '회원 탈퇴·개인정보 파기'} onClick={() => push(signedIn ? 'notice' : 'start')} />
           </section>
@@ -184,14 +207,14 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
           <ul><li>굿닥 계정과 앱 이용 정보</li><li>접수·예약·진료 기록에 담긴 개인정보</li><li>대리 접수가 확인된 가족의 개인정보</li><li>병원 약관 동의 철회 및 동의서에 담긴 개인 식별정보</li></ul>
         </section>
         {signedIn && <p className="wn-session"><FiUser aria-hidden="true" /> 로그인된 계정으로 진행합니다.</p>}
-        {!signedIn && <section className="wn-panel wn-notice-panel">
-          <h2>본인확인을 위한 개인정보 수집·이용</h2>
-          <dl>
-            <dt>목적</dt><dd>요청자 본인확인, 대상 확인 및 요청 처리</dd>
-            <dt>항목</dt><dd>이름, 휴대전화번호, 생년월일, 성별, 동의 여부와 일시</dd>
-            <dt>보유·파기</dt><dd>요청을 확정한 경우 처리 완료 후 파기합니다. 확정하지 않은 경우 인증 유효기간이 지나면 파기합니다.</dd>
-            <dt>동의 거부</dt><dd>동의하지 않으면 이 화면에서 본인확인을 진행할 수 없습니다.</dd>
-          </dl>
+        {!signedIn && <section className="wn-panel wn-notice-panel wn-privacy-panel">
+          <h2>[본인확인을 위한 개인정보 수집 및 이용 동의]</h2>
+          <div className="wn-privacy-items">
+            <section><h3>1. 개인정보 수집 및 이용 목적</h3><p>요청자 본인확인, 대상 확인 및 요청 처리에 이용합니다.</p></section>
+            <section><h3>2. 수집 및 이용 개인정보</h3><p>암호화된 이름·휴대전화번호·생년월일·성별, 동의 여부와 일시</p></section>
+            <section><h3>3. 개인정보 수집 및 이용 보유 기간</h3><p>요청을 확정한 경우 처리 완료 후 파기합니다. 확정하지 않은 경우 인증 유효기간이 지나면 파기합니다.</p></section>
+            <section><h3>4. 동의 거부 안내</h3><p>동의하지 않으면 이 화면에서 본인확인을 진행할 수 없습니다.</p></section>
+          </div>
         </section>}
       </>;
       actions = signedIn ? primary('현재 계정으로 계속', () => push('notice')) : <>
@@ -215,17 +238,22 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
       </>;
       break;
     case 'notice':
-      content = <>
-        <h1>회원 탈퇴 전에<br />확인해 주세요</h1>
-        <p className="wn-intro">탈퇴하면 현재 계정을 사용할 수 없으며 복구할 수 없습니다.</p>
-        <section className="wn-panel wn-scope-panel"><h2>처리 대상 확인</h2>
-          <p>계정과 연결된 개인정보를 조회합니다. 삭제되는 정보와 탈퇴 후 남는 항목을 다음 화면에서 확인해 주세요.</p>
+      content = <div className="wn-member-notice">
+        <h1>{isApp ? '탈퇴하기 전에 꼭 확인해 주세요.' : '회원 탈퇴 전에 확인해 주세요'}</h1>
+        <section><h2>회원 탈퇴와 개인정보 파기</h2>
+          <ol>
+            <li>탈퇴하면 현재 계정을 사용할 수 없으며 복구할 수 없습니다.</li>
+            <li>삭제되는 정보와 탈퇴 후 남는 항목을 다음 화면에서 확인해 주세요.</li>
+          </ol>
         </section>
-        <section className="wn-panel wn-notice-panel"><h2>탈퇴 후 남는 리뷰</h2>
-          <p>작성자 식별정보와 진료 기록 연결, 사진은 삭제합니다. 별점과 식별 단서를 제거한 본문은 남을 수 있습니다.</p>
+        <section><h2>탈퇴 후 남는 리뷰</h2>
+          <ol>
+            <li>작성자 식별정보와 진료 기록 연결, 사진은 삭제합니다.</li>
+            <li>별점과 식별 단서를 제거한 본문은 남을 수 있습니다.</li>
+          </ol>
           <button className="wn-inline" type="button" onClick={() => push('review')}>나의 리뷰 <FiChevronRight aria-hidden="true" /></button>
         </section>
-      </>;
+      </div>;
       actions = primary('처리 대상 확인', () => beginLookup());
       break;
     case 'pass':
@@ -339,9 +367,16 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
       break;
   }
 
+  const screenContent = (
+    <div ref={heading} tabIndex={-1} className={'wn-content wn-content-' + step}>{content}</div>
+  );
+  const screenActions = actions && <div className="wn-actions">{actions}</div>;
+
   return (
     <main className={'wn-preview ' + (isApp ? 'wn-app-preview' : 'wn-web-preview')} lang="ko">
-      <aside className="wn-demo" aria-label="시안 설정">
+      <details ref={demo} className="wn-demo">
+        <summary>시안 설정</summary>
+        <div className="wn-demo-panel" aria-label="시안 설정">
         <span className="wn-demo-badge">검토용 시안</span>
         <label><span>상황</span>
           <select aria-label="상황" value={scenario} onChange={event => reset(isApp && event.target.value === 'member', event.target.value as Scenario)}>
@@ -353,22 +388,36 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
         </select></label>
         <button type="button" className="wn-demo-reset" aria-label="시안 초기화" onClick={() => reset(isApp, 'member')}><FiRotateCcw aria-hidden="true" /></button>
         <p>가상 데이터와 모의 인증으로 동작합니다.</p>
-      </aside>
-      <div className="wn-shell">
-        {isApp && <div className="wn-device-status" aria-hidden="true"><span>9:41</span><span>●●● ▰</span></div>}
-        <header className={isApp ? 'wn-header wn-app-header' : 'wn-header wn-web-header'}>
-          {canGoBack && <button type="button" className="wn-icon" aria-label="이전 화면" onClick={back}><FiArrowLeft /></button>}
-          {isApp ? <strong>{titleByStep[step] || '회원 탈퇴·개인정보 파기'}</strong> : <img src={logo} alt="굿닥" width="98" />}
-          {isApp && step === 'more' && <button type="button" className="wn-icon wn-settings-link" aria-label="설정" onClick={() => push('settings')}><FiSettings /></button>}
-        </header>
-        <div ref={stage} className={'wn-scroll ' + (actions ? '' : 'wn-no-actions')}>
-          <div ref={heading} tabIndex={-1} className={'wn-content wn-content-' + step}>{content}
-            {!isApp && step === 'start' && <footer className="wn-web-footer">굿닥 · 고객지원</footer>}
-          </div>
         </div>
-        {actions && <div className="wn-actions">{actions}</div>}
+      </details>
+      <div className={'wn-shell wn-step-' + step}>
+        {isApp ? <>
+          <div className="wn-device-status" aria-hidden="true">
+            <span>9:41</span><span className="wn-device-icons"><i className="wn-cellular" /><i className="wn-battery" /></span>
+          </div>
+          <header className={'wn-header wn-app-header ' + (step === 'more' ? 'wn-more-header' : '')}>
+            {canGoBack && <button type="button" className="wn-icon" aria-label="이전 화면" onClick={back}><FiArrowLeft /></button>}
+            <strong>{titleByStep[step] || '회원 탈퇴·개인정보 파기'}</strong>
+            {step === 'more' && <button type="button" className="wn-icon wn-settings-link" aria-label="설정" onClick={() => push('settings')}><img src={appSettingsIcon} width="24" height="24" alt="" /></button>}
+          </header>
+          <div ref={stage} className="wn-scroll">{screenContent}</div>
+          {screenActions}
+        </> : <>
+          <header className="wn-header wn-web-header"><div className="wn-web-header-inner">
+            <img src={logo} alt="굿닥" width="96" height="32" />
+          </div></header>
+          <div className="wn-web-main"><div className="wn-web-card">
+            {canGoBack && <button type="button" className="wn-web-back" aria-label="이전 화면" onClick={back}><FiArrowLeft aria-hidden="true" /></button>}
+            {screenContent}
+            {screenActions}
+            <footer className="wn-web-footer">
+              <p>· <a href="https://link.goodoc.co.kr/privacy-policy-goodoc" target="_blank" rel="noreferrer">굿닥 개인정보 처리방침</a></p>
+              <p>· 탈퇴·개인정보 파기 문의</p>
+            </footer>
+          </div></div>
+        </>}
         {isApp && step === 'more' && <nav className="wn-app-tabs" aria-label="하단 메뉴">
-          {[['홈', FiHome], ['병원 찾기', FiSearch], ['내 주변', FiMapPin], ['더보기', FiMenu]].map(([label, Icon]) => {
+          {[['홈', FiHome], ['건강관리', FiActivity], ['내 진료', FiFileText], ['더보기', FiMenu]].map(([label, Icon]) => {
             const TabIcon = Icon as typeof FiHome;
             return <div key={String(label)} className={label === '더보기' ? 'wn-current-tab' : ''}><TabIcon aria-hidden="true" /><span>{String(label)}</span></div>;
           })}

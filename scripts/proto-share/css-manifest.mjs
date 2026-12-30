@@ -12,6 +12,8 @@ export const SCREEN_CSS = {
   'wbs': ['styles/connectWbs.css'],
   'hospital-consent': ['styles/hospitalConsent.css'],
   'withdrawal-verification': ['styles/withdrawalVerification.css', 'styles/privacyAccessVerification.css'],
+  'withdrawal-web': ['styles/withdrawalPreview.css'],
+  'withdrawal-app': ['styles/withdrawalPreview.css'],
   'privacy-access-verification': ['styles/withdrawalVerification.css', 'styles/privacyAccessVerification.css'],
   'uber-privacy-requests': ['styles/uberPrivacyRequests.css'],
   'uber-email-management': ['styles/uberPrivacyRequests.css', 'styles/uberEmailManagement.css'],
@@ -58,6 +60,7 @@ export function resolveCssFiles(pagePath) {
 
   // 스펙-only 실험 페이지: 공용 shell/드로어 CSS를 상속하지 않고 리셋(globals)만 사용
   if (dir === 'kakao-spec-test') return ['styles/globals.css', ...screen];
+  if (dir === 'withdrawal-web' || dir === 'withdrawal-app') return screen;
   if (dir === 'kakao-realcode-test' || dir === 'withdrawal-verification' || dir === 'privacy-access-verification') return ['styles/globals.css', ...screen];
   // Faithful source clone: sandbox globals change rem sizing and source font metrics.
   if (dir === 'partners-connect-preview' || dir === 'uber-privacy-requests' || dir === 'uber-email-management' || dir === 'wbs' || dir === 'hospital-consent') return screen;

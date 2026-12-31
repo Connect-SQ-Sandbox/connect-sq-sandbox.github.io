@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   FiArrowLeft, FiCheck, FiChevronRight, FiClock, FiFileText,
   FiActivity, FiHome, FiMail, FiMenu, FiMoreHorizontal, FiRotateCcw,
-  FiUser, FiAlertCircle,
+  FiAlertCircle,
 } from 'react-icons/fi';
 
 const appPreviewUrl = 'https://connect-sq-sandbox.github.io/out/withdrawal-app.html?entry=my-reviews';
@@ -25,13 +25,21 @@ const scenarios = {
 
 type Scenario = keyof typeof scenarios;
 type Channel = 'web' | 'app';
-type Step = 'more' | 'settings' | 'start' | 'login' | 'notice' | 'pass' | 'authFailed'
-  | 'checking' | 'review' | 'scope' | 'email' | 'held' | 'empty' | 'ambiguous' | 'lookupError'
-  | 'received' | 'runError' | 'done';
+type Step = 'more' | 'settings' | 'start' | 'login' | 'pass' | 'authFailed'
+  | 'checking' | 'review' | 'scope' | 'held' | 'empty' | 'ambiguous' | 'lookupError'
+  | 'processing' | 'cleaning' | 'runError' | 'done';
 
-const emailAddress = 'sample@example.com';
+// In-memory preview only. No identity values, persistence, or outbound mail.
+type PreviewRequest = {
+  id: number;
+  verifiedAt: number;
+  confirmedAt?: number;
+  completedAt?: number;
+  mailSentAt?: number;
+};
+const validEmail = (value: string) => !value.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 const memberless: Scenario[] = ['guest', 'empty', 'ambiguous', 'lookupError'];
-const finalSteps: Step[] = ['received', 'runError', 'done'];
+const finalSteps: Step[] = ['processing', 'cleaning', 'runError', 'done'];
 
 function AppToolbar({ onReview }: { onReview: () => void }) {
   return (
@@ -46,15 +54,15 @@ function AppToolbar({ onReview }: { onReview: () => void }) {
 function ReviewNotice({ channel, onOpen }: { channel: Channel; onOpen: () => void }) {
   return (
     <section className="wn-panel wn-notice-panel wn-review-notice">
-      <h2>작성한 리뷰는 어떻게 처리되나요?</h2>
-      <dl className="wn-review-rules">
-        <div><dt>삭제되는 정보</dt><dd>작성자 이름·이메일 등 개인을 알아볼 수 있는 정보와 리뷰에 올린 사진을 삭제합니다. 리뷰에서 접수·예약·진료 기록으로 이어지는 연결도 끊습니다.</dd></div>
-        <div><dt>남는 정보</dt><dd>작성자는 ‘탈퇴한 회원’으로 표시됩니다. 별점·선택형 평가·작성일과, 이름·연락처·방문일처럼 작성자를 알아볼 수 있는 내용을 지운 본문이 남을 수 있습니다.</dd></div>
-      </dl>
-      <p>누가 작성했는지 알아볼 수 있는 내용을 지우기 어려운 경우에는 리뷰를 삭제합니다.</p>
+      <h2>리뷰는 일부 남아요</h2>
+      <p>사진과 개인정보는 삭제해요. 별점·평가·작성일과 개인정보를 지운 본문은 ‘탈퇴한 회원’으로 남아요.</p>
+      <details className="wn-disclosure">
+        <summary>리뷰 처리 기준 자세히 보기</summary>
+        <p>계정과 접수·예약·진료 기록의 연결을 끊어요. 본문에서 이름·연락처·방문일 등 작성자를 알아볼 단서를 지우기 어려우면 리뷰 전체를 삭제해요.</p>
+      </details>
       <div className="wn-review-next">
-        <h3>리뷰 전체를 삭제하고 싶으신가요?</h3>
-        {channel === 'web' ? <>
+        {channel === 'web' ? <details className="wn-disclosure">
+          <summary>리뷰 전체 삭제하기 · 앱 QR 보기</summary>
           <p>탈퇴 전에 굿닥 앱에서 로그인한 뒤 <strong>더보기 → 나의 리뷰 → ⋯ → 삭제하기</strong>를 눌러 주세요.</p>
           <div className="wn-review-qr">
             <a href={appPreviewUrl} target="_blank" rel="noopener noreferrer" aria-label="나의 리뷰 QR로 앱 로그인 시안 열기">
@@ -66,9 +74,8 @@ function ReviewNotice({ channel, onOpen }: { channel: Channel; onOpen: () => voi
             </div>
           </div>
           <p className="wn-footnote">리뷰 삭제가 끝나면 이 웹 화면으로 돌아와 탈퇴 요청을 계속해 주세요.</p>
-        </> : <>
-          <p>탈퇴 전에 ‘나의 리뷰’에서 <strong>⋯ → 삭제하기</strong>를 눌러 주세요. 삭제한 뒤 뒤로 가면 이 화면에서 계속할 수 있습니다.</p>
-          <button className="wn-inline" type="button" onClick={onOpen}>나의 리뷰로 이동 <FiChevronRight aria-hidden="true" /></button>
+        </details> : <>
+          <button className="wn-inline" type="button" onClick={onOpen}>나의 리뷰에서 직접 삭제하기 <FiChevronRight aria-hidden="true" /></button>
         </>}
       </div>
     </section>
@@ -128,11 +135,11 @@ function GroupRow({ label, detail, onClick }: { label: string; detail?: string; 
     : <div className="wn-row">{content}</div>;
 }
 
-function Status({ kind, title, children }: { kind: 'ok' | 'wait' | 'alert' | 'info'; title: string; children: React.ReactNode }) {
+function Status({ kind, title, children }: { kind: 'ok' | 'wait' | 'alert' | 'info' | 'progress'; title: string; children: React.ReactNode }) {
   const Icon = kind === 'ok' ? FiCheck : kind === 'wait' ? FiClock : kind === 'alert' ? FiAlertCircle : FiFileText;
   return (
-    <section className="wn-status">
-      <span className={'wn-result-icon wn-result-' + kind}><Icon aria-hidden="true" /></span>
+    <section className="wn-status" role="status">
+      <span className={'wn-result-icon wn-result-' + kind}>{kind !== 'progress' && <Icon aria-hidden="true" />}</span>
       <h1>{title}</h1>
       <p>{children}</p>
     </section>
@@ -150,10 +157,11 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
   const [reviewAfterLogin, setReviewAfterLogin] = useState(fromWebReviewLink);
   const [agreed, setAgreed] = useState(false);
   const [readScope, setReadScope] = useState(false);
-  const [emailConfirmed, setEmailConfirmed] = useState(false);
+  const [email, setEmail] = useState('');
+  const [emailTouched, setEmailTouched] = useState(false);
+  const [request, setRequest] = useState<PreviewRequest | null>(null);
+  const sequence = useRef(0);
   const [reviewDeleted, setReviewDeleted] = useState(false);
-  const [authVerified, setAuthVerified] = useState(false);
-  const [retried, setRetried] = useState(false);
   const [mailPreview, setMailPreview] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const demo = useRef<HTMLDetailsElement>(null);
@@ -164,7 +172,14 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
   const canGoBack = stack.length > 1 && !final && step !== 'checking';
   const push = (value: Step) => setStack(previous => [...previous, value]);
   const replace = (value: Step) => setStack(previous => [...previous.slice(0, -1), value]);
-  const back = () => setStack(previous => previous.length > 1 ? previous.slice(0, -1) : previous);
+  function back() {
+    if (['scope', 'held', 'empty', 'ambiguous', 'lookupError'].includes(step)) {
+      setRequest(null);
+      setEmail('');
+      setReadScope(false);
+    }
+    setStack(previous => previous.length > 1 ? previous.slice(0, -1) : previous);
+  }
 
   function reset(nextSignedIn = isApp, nextScenario = scenario) {
     setScenario(nextScenario);
@@ -172,11 +187,11 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
     setStack([isApp ? 'more' : 'start']);
     setAgreed(false);
     setReadScope(false);
-    setEmailConfirmed(false);
+    setEmail('');
+    setEmailTouched(false);
+    setRequest(null);
     setReviewDeleted(false);
-    setAuthVerified(false);
     setReviewAfterLogin(false);
-    setRetried(false);
     setMailPreview(false);
     if (demo.current) demo.current.open = false;
   }
@@ -188,18 +203,40 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
   }, [step, isApp]);
 
   useEffect(() => {
-    if (step !== 'checking') return;
-    const next: Step = ['held', 'empty', 'ambiguous', 'lookupError'].includes(scenario)
-      ? scenario as Step
-      : 'scope';
-    const timeout = window.setTimeout(() => replace(next), 400);
-    return () => window.clearTimeout(timeout);
-  }, [step, scenario]);
+    if (!request) return;
+    // A single verified request drives lookup, confirmation, erasure and notification.
+    // Confirmation is required before erasure.
+    let timer: number;
+    if (step === 'checking') {
+      const next: Step = ['held', 'empty', 'ambiguous', 'lookupError'].includes(scenario)
+        ? scenario as Step : 'scope';
+      timer = window.setTimeout(() => replace(next), 650);
+    } else if (request.confirmedAt && step === 'processing') {
+      timer = window.setTimeout(() => replace(scenario === 'runError' ? 'runError' : 'cleaning'), 1650);
+    } else if (step === 'runError') {
+      timer = window.setTimeout(() => replace('cleaning'), 2100);
+    } else if (step === 'cleaning') {
+      timer = window.setTimeout(() => {
+        setRequest({ ...request, completedAt: Date.now() });
+        setSignedIn(false);
+        setAgreed(false);
+        setReadScope(false);
+        setReviewAfterLogin(false);
+        replace('done');
+      }, 1150);
+    } else if (step === 'done' && request.completedAt && email && !request.mailSentAt) {
+      timer = window.setTimeout(() => setRequest({ ...request, mailSentAt: Date.now() }), 800);
+    }
+    return () => window.clearTimeout(timer);
+  }, [step, scenario, request, email]);
 
-  function beginLookup(replacing = false) {
+  function verify() {
+    if (!agreed || step !== 'pass') return;
+    setRequest({ id: ++sequence.current, verifiedAt: Date.now() });
+    setEmail(signedIn ? 'sample@example.com' : '');
+    setEmailTouched(false);
     setReadScope(false);
-    if (replacing) replace('checking');
-    else push('checking');
+    replace('checking');
   }
 
   function openReview() {
@@ -217,44 +254,38 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
 
   function logIn() {
     setSignedIn(true);
+    setScenario('member');
     if (reviewAfterLogin) {
       setReviewAfterLogin(false);
       replace('review');
       return;
     }
-    setScenario('member');
     setReadScope(false);
-    setStack([isApp ? 'more' : 'start', 'notice']);
+    setRequest(null);
+    setAgreed(false);
+    setStack(isApp ? ['more', 'start'] : ['start']);
   }
 
   function confirm() {
-    if (!readScope) return;
-    if (isMember) push('email');
-    else setStack(['received']);
-  }
-
-  function processRequest() {
-    if (scenario === 'runError' && !retried) setStack(['runError']);
-    else setStack(['done']);
+    if (!readScope || !request || request.confirmedAt || !validEmail(email)) return;
+    setEmail(email.trim());
+    setRequest({ ...request, confirmedAt: Date.now() });
+    setStack(['processing']);
   }
 
   const titleByStep: Partial<Record<Step, string>> = {
-    more: '더보기', settings: '설정', login: '로그인', notice: '회원 탈퇴', pass: '본인확인',
-    authFailed: '본인확인', checking: '처리 대상 확인', scope: '처리 대상 확인', review: '나의 리뷰',
-    email: '결과 수신 이메일', received: '요청 접수', done: '처리 결과', runError: '처리 상태',
+    more: '더보기', settings: '설정', login: '로그인', start: '본인확인', pass: '본인확인',
+    authFailed: '본인확인', checking: '대상 조회', scope: '최종 확인', review: '나의 리뷰',
+    processing: '처리 중', cleaning: '처리 중', done: '처리 결과', runError: '처리 중',
   };
   const scope = [
     ...(isMember ? [
-      ['굿닥 계정과 앱 이용 정보', '계정과 프로필의 이름·연락처·이메일, 계정에 연결된 앱 이용 정보를 삭제합니다.'],
-      ['등록 가족 프로필', '현재 계정에 등록된 가족 프로필과, 연결이 확인된 가족 기록의 개인정보를 삭제합니다.'],
-    ] : []),
-    ['접수·예약 개인정보', '접수·예약 기록에서 이름, 연락처, 생년월일 등 개인을 알아볼 수 있는 정보를 삭제합니다. 접수·예약 일시와 상태 등 병원 업무 이력은 남을 수 있습니다.'],
-    ...(isMember ? [
-      ['진료·조제 개인정보', '진료·조제 기록에서 연락처, 주소 등 파기 대상 개인정보와 개인 식별 연결을 제거합니다.'],
-      ['저장된 결제수단', '등록한 카드·결제수단 연결을 삭제합니다. 보존이 필요한 결제 금액과 거래 이력은 정해진 기준으로 보관합니다.'],
-    ] : []),
-    ...(isMember ? [] : [['대리 접수 개인정보', '법정대리인으로 접수한 사실이 확인된 기록에서 가족의 파기 대상 개인정보를 삭제합니다.']]),
-    ['병원 약관 동의', '확인된 병원 약관 동의를 철회하고, 동의서에 적힌 이름·연락처 원본을 삭제합니다. 동의·철회 이력은 정해진 기준으로 남을 수 있습니다.'],
+      ['계정·앱 이용 정보', '이름, 연락처, 이메일, 이용 정보와 저장한 결제수단 연결을 삭제해요.'],
+      ['가족 정보', '가족 프로필을 삭제하고, 법정대리인으로 접수한 가족의 개인정보도 지워요.'],
+    ] : [['가족 정보', '법정대리인으로 접수한 가족 기록에서 개인정보를 삭제해요.']]),
+    [isMember ? '접수·예약·진료·조제' : '접수·예약', '이름, 연락처, 생년월일, 주소 등 개인정보를 지워요. 일시와 처리 상태 등 업무 이력은 남아요.'],
+    ['병원 약관', '동의를 철회하고 이름과 연락처 원본을 지워요. 동의·철회 이력은 남을 수 있어요.'],
+    ...(isMember ? [['결제 기록', '보관이 필요한 결제 금액과 거래 이력은 정해진 기간 동안 보관해요.']] : []),
   ];
 
   let content: React.ReactNode;
@@ -303,41 +334,31 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
           <section><h2>약관・정보</h2><GroupRow label="약관 및 개인정보 처리 동의" /><GroupRow label="굿닥 버전" detail="예시 버전" /></section>
           <section><h2>계정 관리</h2>
             {signedIn && <GroupRow label="로그아웃" onClick={() => reset(false, 'guest')} />}
-            <GroupRow label={signedIn ? '회원 탈퇴' : '회원 탈퇴·개인정보 파기'} onClick={() => push(signedIn ? 'notice' : 'start')} />
+            <GroupRow label={signedIn ? '회원 탈퇴' : '회원 탈퇴·개인정보 파기'} onClick={() => push('start')} />
           </section>
         </div>
       );
       break;
     case 'start':
       content = <>
-        <h1>굿닥 회원 탈퇴 및 <br />개인정보 파기</h1>
-        <p className="wn-intro">본인확인 후 처리할 정보를 확인할 수 있습니다. 가입된 굿닥 계정이 확인되면 회원 탈퇴를 포함한 처리 범위를 보여드립니다.</p>
-        <section className="wn-panel wn-scope-panel"><h2>처리 범위</h2>
-          <ul>
-            <li>계정이 확인되면 계정과 이름·연락처·이메일 등 계정 정보를 삭제합니다.</li>
-            <li>접수·예약·진료 기록에서 파기 대상 이름·연락처·생년월일 등을 삭제합니다. 병원·약국 업무 이력은 남을 수 있습니다.</li>
-            <li>법정대리인으로 대리 접수한 기록이 확인되면 해당 가족의 파기 대상 개인정보도 삭제합니다.</li>
-            <li>확인된 병원 약관 동의를 철회하고, 동의서에 적힌 이름·연락처 원본을 삭제합니다.</li>
-          </ul>
+        <h1>굿닥 회원 탈퇴 및<br />개인정보 파기</h1>
+        <p className="wn-intro">{signedIn ? '로그인한 계정도 PASS 본인확인이 필요해요.' : '회원과 비회원 모두 PASS로 본인확인을 해 주세요.'} 다음 화면에서 삭제할 정보를 확인하고 확정해야 파기가 시작돼요.</p>
+        <section className="wn-panel wn-notice-panel wn-privacy-panel">
+          <h2>본인확인을 위한 개인정보 수집·이용</h2>
+          <dl className="wn-privacy-items">
+            <div><dt>목적</dt><dd>본인확인, 파기 대상 조회 및 요청 처리</dd></div>
+            <div><dt>항목</dt><dd>이름·휴대전화번호·생년월일·성별(암호화), 동의 여부와 일시</dd></div>
+            <div><dt>보유 기간</dt><dd>처리 완료 시 본인확인 정보를 파기해요. 확정하지 않으면 인증 유효기간이 끝날 때 파기해요.</dd></div>
+          </dl>
+          <p>동의를 거부할 수 있어요. 동의하지 않으면 본인확인을 진행할 수 없어요.</p>
         </section>
-        {!isApp && <ReviewNotice channel={channel} onOpen={openReview} />}
-        {signedIn && <p className="wn-session"><FiUser aria-hidden="true" /> 로그인된 계정으로 진행합니다.</p>}
-        {!signedIn && <section className="wn-panel wn-notice-panel wn-privacy-panel">
-          <h2>[본인확인을 위한 개인정보 수집 및 이용 동의]</h2>
-          <div className="wn-privacy-items">
-            <section><h3>1. 개인정보 수집 및 이용 목적</h3><p>요청자 본인확인, 대상 확인 및 요청 처리에 이용합니다.</p></section>
-            <section><h3>2. 수집 및 이용 개인정보</h3><p>암호화된 이름·휴대전화번호·생년월일·성별, 동의 여부와 일시</p></section>
-            <section><h3>3. 개인정보 수집 및 이용 보유 기간</h3><p>요청을 확정한 경우 처리 완료 후 파기합니다. 확정하지 않은 경우 인증 유효기간이 지나면 파기합니다.</p></section>
-            <section><h3>4. 동의 거부 안내</h3><p>동의하지 않으면 이 화면에서 본인확인을 진행할 수 없습니다.</p></section>
-          </div>
-        </section>}
       </>;
-      actions = signedIn ? primary('현재 계정으로 계속', () => push('notice')) : <>
+      actions = <>
         <label className="wn-check"><input type="checkbox" checked={agreed} onChange={event => setAgreed(event.target.checked)} />
           <span><strong>[필수]</strong> 개인정보 수집·이용에 동의합니다.</span>
         </label>
-        {primary('본인인증으로 계속', () => push('pass'), !agreed)}
-        <button type="button" className="wn-text-button" onClick={openAccountLogin}>로그인해서 진행</button>
+        {primary('PASS로 본인확인', () => push('pass'), !agreed)}
+        {!signedIn && <button type="button" className="wn-text-button" onClick={openAccountLogin}>로그인 후 본인확인</button>}
       </>;
       break;
     case 'login':
@@ -346,32 +367,18 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
         <h1>간편 로그인으로<br />더 다양한 서비스를 이용하세요.</h1>
         <p className="wn-intro">{reviewAfterLogin
           ? '로그인하면 나의 리뷰에서 작성한 리뷰를 확인하고 삭제할 수 있습니다.'
-          : '로그인한 계정의 회원 탈퇴를 진행할 수 있습니다.'}</p>
+          : '로그인한 뒤에도 PASS 본인확인이 필요해요.'}</p>
       </div>;
       actions = <>
         <button type="button" className="wn-button wn-kakao" onClick={logIn}>카카오로 시작하기</button>
         <button type="button" className="wn-button wn-apple" onClick={logIn}>Apple로 시작하기</button>
-        {!reviewAfterLogin && <button type="button" className="wn-text-button" onClick={() => replace('start')}>본인인증으로 진행</button>}
+        {!reviewAfterLogin && <button type="button" className="wn-text-button" onClick={back}>이전 화면으로</button>}
       </>;
-      break;
-    case 'notice':
-      content = <div className="wn-member-notice">
-        <h1>{isApp ? '탈퇴하기 전에 꼭 확인해 주세요.' : '회원 탈퇴 전에 확인해 주세요'}</h1>
-        <section><h2>회원 탈퇴와 개인정보 파기</h2>
-          <ol>
-            <li>탈퇴하면 현재 계정을 사용할 수 없으며 복구할 수 없습니다.</li>
-            <li>삭제되는 정보와 탈퇴 후 남는 항목을 다음 화면에서 확인해 주세요.</li>
-          </ol>
-        </section>
-        {!reviewDeleted && <ReviewNotice channel={channel} onOpen={openReview} />}
-        {reviewDeleted && <p className="wn-reviewed"><FiCheck aria-hidden="true" /> 작성한 리뷰를 삭제했습니다.</p>}
-      </div>;
-      actions = primary('처리 대상 확인', () => beginLookup());
       break;
     case 'pass':
       content = <Status kind="info" title="PASS 본인확인">예시 본인확인을 진행합니다.</Status>;
       actions = <>
-        {primary('인증 성공', () => { setAuthVerified(true); beginLookup(true); })}
+        {primary('인증 성공', verify)}
         {secondary('인증 실패', () => replace('authFailed'))}
       </>;
       break;
@@ -380,30 +387,45 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
       actions = primary('본인인증 다시 하기', () => replace('pass'));
       break;
     case 'checking':
-      content = <Status kind="wait" title="처리할 정보를 확인하고 있어요">잠시만 기다려 주세요.</Status>;
+      content = <Status kind="progress" title="처리할 정보를 확인하고 있어요">잠시만 기다려 주세요.</Status>;
       break;
     case 'scope':
       content = <>
-        {authVerified && <p className="wn-verified"><FiCheck aria-hidden="true" /> 본인확인 완료</p>}
-        <h1>{isMember ? (signedIn ? '회원 탈퇴와 파기 범위를 확인해 주세요' : '가입된 굿닥 계정이 확인되었습니다') : '파기할 개인정보를 확인해 주세요'}</h1>
+        <h1>{isMember ? '굿닥 계정이 확인됐어요' : '파기할 정보를 확인해 주세요'}</h1>
         <p className="wn-intro">{isMember
-          ? '요청을 확정하면 굿닥 계정이 삭제되고 회원 탈퇴가 진행됩니다. 아래 개인정보도 함께 파기되며 복구할 수 없습니다.'
-          : '요청을 확정하면 아래 항목에 포함된 개인정보를 파기합니다. 파기한 개인정보는 복구할 수 없습니다.'}</p>
-        <section className="wn-panel wn-scope-panel"><h2>처리할 항목</h2>
-          <ul className="wn-scope-items">{scope.map(([label, description]) => (
-            <li key={label}><FiCheck aria-hidden="true" /><div><strong>{label}</strong><p>{description}</p></div></li>
-          ))}</ul>
+          ? <>확정하면 <strong>회원 탈퇴와 개인정보 파기</strong>가 함께 진행돼요. 계정과 삭제한 정보는 복구할 수 없어요.</>
+          : '가입된 계정이 확인되지 않았어요. 아래 기록에서 개인정보를 삭제하면 복구할 수 없어요.'}</p>
+        <section className="wn-panel wn-scope-panel">
+          <ul className="wn-summary">
+            {isMember && <li>계정·가족 프로필과 결제수단 연결 삭제</li>}
+            <li>{isMember ? '접수·예약·진료·조제' : '접수·예약'} 기록에서 본인과 법정대리인으로 접수한 가족의 개인정보 삭제</li>
+            <li>병원 약관 동의 철회 및 이름·연락처 원본 삭제</li>
+          </ul>
+          <details className="wn-disclosure">
+            <summary>삭제 항목과 남는 정보 자세히 보기</summary>
+            <ul className="wn-scope-items">{scope.map(([label, description]) => (
+              <li key={label}><FiCheck aria-hidden="true" /><div><strong>{label}</strong><p>{description}</p></div></li>
+            ))}</ul>
+          </details>
         </section>
         {isMember && !reviewDeleted && <ReviewNotice channel={channel} onOpen={openReview} />}
-        {isMember && reviewDeleted && <p className="wn-reviewed"><FiCheck aria-hidden="true" /> 작성한 리뷰를 삭제했습니다.</p>}
-        <p className="wn-footnote">개인정보를 제거한 병원·약국의 업무 이력과 보존 대상 정보는 정해진 기준에 따라 남을 수 있습니다.</p>
+        {isMember && reviewDeleted && <p className="wn-reviewed"><FiCheck aria-hidden="true" /> 작성한 리뷰를 삭제했어요.</p>}
+        <div className="wn-email">
+          <label htmlFor="wn-address">완료 안내 이메일 <span>(선택)</span></label>
+          <input id="wn-address" type="email" inputMode="email" autoComplete="off" spellCheck={false}
+            value={email} maxLength={254} placeholder="example@email.com"
+            onChange={event => setEmail(event.target.value)} onBlur={() => setEmailTouched(true)}
+            aria-invalid={emailTouched && !validEmail(email)} aria-describedby="wn-email-help" />
+          <p id="wn-email-help" className="wn-footnote" aria-live="polite">{emailTouched && !validEmail(email)
+            ? '이메일 주소를 확인하거나 입력한 내용을 지워 주세요.'
+            : '비워 두면 화면에서만 결과를 확인할 수 있어요.'}</p>
+        </div>
       </>;
       actions = <>
         <label className="wn-check"><input type="checkbox" checked={readScope} onChange={event => setReadScope(event.target.checked)} />
-          <span>{isMember ? '계정 탈퇴와 개인정보 파기 범위를 확인했습니다.' : '개인정보 파기 범위를 확인했습니다.'}</span>
+          <span>{isMember ? '회원 탈퇴와 개인정보 파기에 동의합니다.' : '개인정보 파기에 동의합니다.'}</span>
         </label>
-        {primary(isMember ? '다음 · 결과 수신 이메일 확인' : '개인정보 파기 요청', confirm, !readScope)}
-        <button type="button" className="wn-text-button" onClick={() => reset(signedIn)}>돌아가기</button>
+        {primary(isMember ? '탈퇴하고 개인정보 파기하기' : '개인정보 파기하기', confirm, !readScope || !validEmail(email))}
       </>;
       break;
     case 'review':
@@ -415,19 +437,6 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
         actions = <p className="wn-footnote">리뷰 삭제를 마쳤다면 요청을 시작한 웹 화면에서 계속해 주세요.</p>;
       }
       break;
-    case 'email':
-      content = <>
-        <h1>처리 결과를 받을<br />이메일을 확인해 주세요</h1>
-        <p className="wn-intro">요청을 확정하면 회원 탈퇴와 개인정보 파기가 시작됩니다. 완료 결과는 아래 주소로 안내해 드립니다.</p>
-        <section className="wn-panel wn-notice-panel wn-email"><FiMail aria-hidden="true" />{emailAddress}</section>
-      </>;
-      actions = <>
-        <label className="wn-check"><input type="checkbox" checked={emailConfirmed} onChange={event => setEmailConfirmed(event.target.checked)} />
-          <span>완료 메일을 받을 주소를 확인했습니다.</span>
-        </label>
-        {primary('회원 탈퇴 및 개인정보 파기 요청', () => setStack(['received']), !emailConfirmed)}
-      </>;
-      break;
     case 'held':
       content = <Status kind="wait" title="진행 중인 예약이 있어요">예약을 취소하거나 진료가 끝난 뒤 다시 시도해 주세요.</Status>;
       actions = primary('돌아가기', () => reset(signedIn));
@@ -437,43 +446,39 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
       actions = primary('확인', () => reset(signedIn));
       break;
     case 'ambiguous':
-      content = <Status kind="info" title="계정을 추가로 확인해 주세요">로그인하면 현재 계정의 탈퇴와 정보 파기를 진행할 수 있습니다.</Status>;
+      content = <Status kind="info" title="계정을 추가로 확인해 주세요">로그인 후 PASS로 다시 본인확인을 해 주세요.</Status>;
       actions = <>{primary('로그인해서 진행', openAccountLogin)}{secondary('돌아가기', () => reset(false))}</>;
       break;
     case 'lookupError':
       content = <Status kind="alert" title="처리 대상을 확인하지 못했어요">일시적인 오류가 발생했습니다. 잠시 뒤 다시 시도해 주세요.</Status>;
-      actions = <>{primary('다시 조회', () => beginLookup(true))}{secondary('돌아가기', () => reset(signedIn))}</>;
+      actions = <>{primary('다시 조회', () => { setScenario('member'); replace('checking'); })}{secondary('돌아가기', () => reset(signedIn))}</>;
       break;
-    case 'received':
-      content = <Status kind="wait" title="요청이 접수되었습니다">{isMember
-        ? '확인하신 범위에 따라 처리하고 있습니다. 회원 탈퇴가 완료되면 확인하신 이메일 주소로 안내해 드리겠습니다.'
-        : '확인하신 범위에 따라 개인정보를 처리하고 있습니다. 이 화면에서 처리 결과를 확인할 수 있습니다.'}</Status>;
-      actions = primary('처리 결과 확인 (시안)', processRequest);
-      break;
+    case 'processing':
+    case 'cleaning':
     case 'runError':
-      content = <Status kind="alert" title="요청을 처리하고 있어요">일시적인 오류가 발생해 기존 요청을 다시 처리합니다. 같은 요청을 추가로 접수하실 필요는 없습니다.</Status>;
-      actions = primary('재처리 결과 확인 (시안)', () => { setRetried(true); setStack(['done']); });
+      content = <Status kind="progress" title={step === 'cleaning' ? '본인확인 정보를 지우고 있어요'
+        : step === 'runError' ? '잠시 후 자동으로 다시 시도해요'
+        : isMember ? '회원 탈퇴와 개인정보 파기를 진행하고 있어요' : '개인정보를 파기하고 있어요'}>
+        {step === 'runError' ? '일시적인 오류가 발생했어요. 다시 신청할 필요는 없어요.' : '완료될 때까지 이 화면에서 잠시 기다려 주세요.'}
+      </Status>;
       break;
     case 'done':
       content = <>
-        <Status kind="ok" title={isMember ? '회원 탈퇴 및 개인정보 파기가 완료되었습니다' : '개인정보 파기가 완료되었습니다'}>
-          {isMember ? '확인하신 이메일 주소로 처리 결과를 안내했습니다.' : '확정하신 범위의 개인정보를 처리했습니다.'}
+        <Status kind="ok" title={isMember ? '회원 탈퇴와 개인정보 파기를 완료했어요' : '개인정보 파기를 완료했어요'}>
+          본인확인에 사용한 정보도 삭제했어요.
         </Status>
-        <section className="wn-panel wn-completion">
-          <div><FiCheck aria-hidden="true" /> 요청 범위의 개인정보 처리 완료</div>
-          {authVerified && <div><FiCheck aria-hidden="true" /> 본인확인 정보 파기 완료</div>}
-          {isMember && <div><FiMail aria-hidden="true" /> 완료 메일 발송 완료</div>}
-        </section>
-        {isMember && <button type="button" className="wn-inline wn-mail-link" onClick={() => setMailPreview(value => !value)} aria-expanded={mailPreview}>
-          {mailPreview ? '완료 메일 닫기' : '완료 메일 미리보기'}
-        </button>}
+        {email && <section className="wn-panel wn-completion" aria-live="polite">
+          <div><FiMail aria-hidden="true" /><span>{request?.mailSentAt ? '완료 메일을 보냈어요.' : '완료 메일을 보내고 있어요.'}<br />{email}</span></div>
+          {request?.mailSentAt && <button type="button" className="wn-inline wn-mail-link" onClick={() => setMailPreview(value => !value)} aria-expanded={mailPreview}>
+            {mailPreview ? '완료 메일 닫기' : '완료 메일 미리보기'}
+          </button>}
+        </section>}
         {mailPreview && <section className="wn-panel wn-notice-panel">
-          <h2>[굿닥] 회원 탈퇴가 완료되었습니다</h2>
-          <p className="wn-footnote">받는 사람 {emailAddress}</p>
-          <p>안녕하세요, 굿닥입니다. 요청하신 회원 탈퇴와 개인정보 파기가 완료되었습니다. 그동안 굿닥을 이용해 주셔서 감사합니다.</p>
+          <h2>{isMember ? '[굿닥] 회원 탈퇴 및 개인정보 파기 완료' : '[굿닥] 개인정보 파기 완료'}</h2>
+          <p>안녕하세요, 굿닥입니다. 요청하신 {isMember ? '회원 탈퇴와 ' : ''}개인정보 파기를 완료했습니다. 본인확인에 사용한 정보도 삭제했습니다. 감사합니다.</p>
         </section>}
       </>;
-      actions = primary('처음으로', () => reset(false));
+      actions = primary('처음으로', () => reset(false), !!email && !request?.mailSentAt);
       break;
   }
 
@@ -497,7 +502,9 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
           <option value="in">로그인</option><option value="out">로그아웃</option>
         </select></label>
         <button type="button" className="wn-demo-reset" aria-label="시안 초기화" onClick={() => reset(isApp, 'member')}><FiRotateCcw aria-hidden="true" /></button>
-        <p>가상 데이터와 모의 인증으로 동작합니다.</p>
+        <p>모의 인증·파기·메일 발송 시안입니다. 실제 정보는 입력하지 마세요.</p>
+        {request && <p aria-live="polite">모의 요청 #{request.id} · {request.completedAt ? '파기 및 인증정보 삭제 완료' : request.confirmedAt ? '자동 처리 중' : '인증 기록 저장 · 미확정'}
+          {request.completedAt && (request.mailSentAt ? ' · 메일 발송 완료' : email ? ' · 발송 중' : ' · 메일 미신청')}</p>}
         </div>
       </details>
       <div className={'wn-shell wn-step-' + step}>

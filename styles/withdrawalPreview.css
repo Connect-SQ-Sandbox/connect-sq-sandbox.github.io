@@ -255,3 +255,18 @@ body { margin: 0; }
 @media (max-width: 340px) {
   .wn-review-qr { grid-template-columns: 82px minmax(0, 1fr); gap: 9px; }
 }
+
+.wn-content-done h1, .wn-content-held h1 { text-wrap: balance; }
+.wn-farewell { padding-top: 18px; margin-top: 20px; border-top: 1px solid #e8ebef; color: var(--wn-text); }
+.wn-farewell p + p { margin-top: 6px; }
+.wn-content .wn-care-list { padding: 0; list-style: none; margin-top: 22px; }
+.wn-care-card { margin-top: 12px; padding: 16px; border-color: #e3e6ed; border-radius: 12px; }
+.wn-care-card > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wn-care-card h2 { font-size: 16px; line-height: 24px; }
+.wn-care-card .wn-care-clinic { margin: 3px 0 10px; color: var(--wn-muted); }
+.wn-care-badge { font-size: 12px; line-height: 18px; padding: 3px 8px; background: var(--wn-light-blue); color: #075cb8; border-radius: 6px; font-weight: 600; white-space: nowrap; }
+.wn-care-pay { color: #ac4710; background: #fff3e9; }
+.wn-care-card .wn-button { margin-top: 14px; min-height: 44px; font-size: 15px; }
+.wn-preview .wn-care-update { margin-bottom: 14px; display: flex; align-items: center; gap: 6px; color: #075cb8; font-size: 14px; line-height: 21px; font-weight: 600; }
+.wn-demo-change { background: var(--wn-pale); border: 1px solid var(--wn-light-blue); color: #075cb8; padding: 6px; border-radius: 6px; }
+.wn-demo-panel { max-height: calc(100dvh - 65px); overflow-y: auto; }

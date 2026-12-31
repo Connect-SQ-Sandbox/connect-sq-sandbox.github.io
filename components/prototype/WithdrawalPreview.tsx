@@ -16,7 +16,14 @@ const appSettingsIcon = require('../../assets/withdrawal-app/ic_settings.svg');
 const scenarios = {
   member: '회원 · 계정과 파기 대상 있음',
   guest: '비회원 · 파기 대상 있음',
-  held: '진행 중인 예약 있음',
+  mixed: '예약과 미수납이 함께 있음',
+  held: '4.1 · 접수·예약 대기',
+  guestHeld: '비회원 · 4.2 접수·예약 대기',
+  item: '4.2 · 진료항목 예약',
+  remote: '비대면진료 · 대기',
+  active: '대면·비대면진료 · 진료 중',
+  billing: '비대면진료 · 금액 미확정',
+  unpaid: '진료비 미수납',
   empty: '계정·파기 대상 없음',
   ambiguous: '계정 연결 확인 필요',
   lookupError: '대상 조회 실패',
@@ -38,8 +45,96 @@ type PreviewRequest = {
   mailSentAt?: number;
 };
 const validEmail = (value: string) => !value.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
-const memberless: Scenario[] = ['guest', 'empty', 'ambiguous', 'lookupError'];
+const memberless: Scenario[] = ['guest', 'guestHeld', 'empty', 'ambiguous', 'lookupError'];
 const finalSteps: Step[] = ['processing', 'cleaning', 'runError', 'done'];
+
+type CareItem = {
+  id: string;
+  label: string;
+  clinic: string;
+  state: 'cancel' | 'active' | 'billing' | 'pay';
+  amount?: string;
+};
+
+function sampleCare(scenario: Scenario): CareItem[] {
+  const receipt: CareItem = { id: 'receipt', label: '병원 접수', clinic: '예시의원', state: 'cancel' };
+  const appointment: CareItem = { id: 'appointment', label: '병원 예약', clinic: '예시병원', state: 'cancel' };
+  const item: CareItem = { id: 'item', label: '진료항목 예약', clinic: '예시의원', state: 'cancel' };
+  const remote: CareItem = { id: 'remote', label: '비대면진료', clinic: '샘플의원', state: 'cancel' };
+  const unpaid: CareItem = { ...remote, state: 'pay', amount: '8,500원' };
+  switch (scenario) {
+    case 'held':
+    case 'guestHeld': return [receipt, appointment];
+    case 'item': return [item];
+    case 'remote': return [remote];
+    case 'active': return [{ ...receipt, label: '대면진료', state: 'active' }, { ...remote, state: 'active' }];
+    case 'billing': return [{ ...remote, state: 'billing' }];
+    case 'unpaid': return [unpaid];
+    case 'mixed': return [item, unpaid];
+    default: return [];
+  }
+}
+
+function initialScenario(): Scenario {
+  const key = new URLSearchParams(window.location.search).get('scenario');
+  return key && Object.prototype.hasOwnProperty.call(scenarios, key) ? key as Scenario : 'member';
+}
+
+function CareNotice({ items, member, onResolve }: {
+  items: CareItem[];
+  member: boolean;
+  onResolve: (item: CareItem) => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [selected, setSelected] = useState<CareItem | null>(null);
+  const paying = selected?.state === 'pay';
+  const operation = member ? '회원 탈퇴와 개인정보 파기' : '개인정보 파기';
+  const status = { cancel: '진료 대기', active: '진료 중', billing: '금액 미확정', pay: '미수납' };
+  return <>
+    <h1>먼저 확인할 내역이 {items.length}건 있어요</h1>
+    <p className="wn-intro">아래 내역을 모두 처리한 뒤 {operation}를 진행할 수 있어요. 아직 삭제된 정보는 없어요.</p>
+    <ul className="wn-care-list">
+      {items.map(item => {
+        const cancelLabel = item.id === 'receipt' ? '접수 취소' : item.id === 'remote' ? '비대면진료 신청 취소' : '예약 취소';
+        return <li key={item.id} className="wn-panel wn-care-card">
+          <div><h2>{item.label}</h2><span className={'wn-care-badge wn-care-' + item.state}>{status[item.state]}</span></div>
+          <p className="wn-care-clinic">{item.clinic}</p>
+          <p>{item.state === 'cancel' ? '진료를 받지 않으실 경우 취소해 주세요. 진료를 받으신다면 수납까지 마친 후 진행해 주세요.'
+            : item.state === 'active' ? '진료가 끝나면 수납할 금액이 있는지 확인해 주세요.'
+            : item.state === 'billing' ? '병원에서 진료비를 확정한 뒤 결제할 수 있어요.'
+            : <>아직 결제하지 않은 진료비가 <strong>{item.amount}</strong> 있어요.</>}</p>
+          {(item.state === 'cancel' || item.state === 'pay') &&
+            <button type="button" className="wn-button wn-secondary" onClick={() => {
+              setSelected(item);
+              dialog.current?.showModal();
+            }}>{item.state === 'pay' ? item.amount + ' 결제하기' : cancelLabel + '하기'}</button>}
+        </li>;
+      })}
+    </ul>
+    <p className="wn-footnote">병원에서 진료나 수납을 마치셨다면 ‘상태 다시 확인’을 눌러 주세요.</p>
+    <dialog ref={dialog} className="wn-review-dialog wn-review-dialog-confirm wn-care-dialog" aria-labelledby="wn-care-question">
+      {selected && <>
+        <h2 id="wn-care-question">{paying ? selected.amount + '을 결제하시겠어요?' : (selected.id === 'receipt' ? '접수를' : selected.id === 'remote' ? '비대면진료 신청을' : '예약을') + ' 취소하시겠어요?'}</h2>
+        <p>{selected.clinic} · {selected.label}</p>
+        <p>{paying ? '시안에서는 실제로 결제되지 않아요.' : '취소한 내역은 복구할 수 없어요. 시안에서는 실제로 취소되지 않아요.'}</p>
+        <div className="wn-review-dialog-actions">
+          <button type="button" className="wn-button wn-secondary" onClick={() => dialog.current?.close()}>돌아가기</button>
+          <button type="button" className="wn-button wn-primary" onClick={() => {
+            dialog.current?.close();
+            onResolve(selected);
+          }}>{paying ? '결제하기' : '취소하기'}</button>
+        </div>
+      </>}
+    </dialog>
+  </>;
+}
+
+function Farewell({ member }: { member: boolean }) {
+  return <div className="wn-farewell">
+    <p>{member ? '그동안 굿닥과 함께해 주셔서 진심으로 감사합니다.' : '굿닥을 이용해 주셔서 감사합니다.'}</p>
+    <p>{member ? '이렇게 인사를 드리게 되어 아쉽습니다. 언제 어디서나 건강하시기를 바랍니다.' : '늘 건강하시기를 바랍니다.'}</p>
+  </div>;
+}
 
 function AppToolbar({ onReview }: { onReview: () => void }) {
   return (
@@ -148,11 +243,14 @@ function Status({ kind, title, children }: { kind: 'ok' | 'wait' | 'alert' | 'in
 
 export function WithdrawalPreview({ channel }: { channel: Channel }) {
   const isApp = channel === 'app';
-  const [scenario, setScenario] = useState<Scenario>('member');
+  const [scenario, setScenario] = useState<Scenario>(initialScenario);
+  const [care, setCare] = useState<CareItem[]>(() => sampleCare(scenario));
+  const [careUpdate, setCareUpdate] = useState('');
+  const [settledAtClinic, setSettledAtClinic] = useState(false);
   const [fromWebReviewLink] = useState(
     () => isApp && new URLSearchParams(window.location.search).get('entry') === 'my-reviews'
   );
-  const [signedIn, setSignedIn] = useState(isApp && !fromWebReviewLink);
+  const [signedIn, setSignedIn] = useState(isApp && !fromWebReviewLink && !memberless.includes(scenario));
   const [stack, setStack] = useState<Step[]>(fromWebReviewLink ? ['more', 'login'] : [isApp ? 'more' : 'start']);
   const [reviewAfterLogin, setReviewAfterLogin] = useState(fromWebReviewLink);
   const [agreed, setAgreed] = useState(false);
@@ -183,6 +281,9 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
 
   function reset(nextSignedIn = isApp, nextScenario = scenario) {
     setScenario(nextScenario);
+    setCare(sampleCare(nextScenario));
+    setSettledAtClinic(false);
+    setCareUpdate('');
     setSignedIn(nextSignedIn && !memberless.includes(nextScenario));
     setStack([isApp ? 'more' : 'start']);
     setAgreed(false);
@@ -208,8 +309,8 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
     // Confirmation is required before erasure.
     let timer: number;
     if (step === 'checking') {
-      const next: Step = ['held', 'empty', 'ambiguous', 'lookupError'].includes(scenario)
-        ? scenario as Step : 'scope';
+      const next: Step = ['empty', 'ambiguous', 'lookupError'].includes(scenario)
+        ? scenario as Step : care.length ? 'held' : 'scope';
       timer = window.setTimeout(() => replace(next), 650);
     } else if (request.confirmedAt && step === 'processing') {
       timer = window.setTimeout(() => replace(scenario === 'runError' ? 'runError' : 'cleaning'), 1650);
@@ -228,14 +329,20 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
       timer = window.setTimeout(() => setRequest({ ...request, mailSentAt: Date.now() }), 800);
     }
     return () => window.clearTimeout(timer);
-  }, [step, scenario, request, email]);
+  }, [step, scenario, request, email, care]);
 
   function verify() {
     if (!agreed || step !== 'pass') return;
     setRequest({ id: ++sequence.current, verifiedAt: Date.now() });
+    setCareUpdate('');
     setEmail(signedIn ? 'sample@example.com' : '');
     setEmailTouched(false);
     setReadScope(false);
+    if (settledAtClinic) {
+      setCare([]);
+      setSettledAtClinic(false);
+      setCareUpdate('병원에서 진료와 수납이 끝난 것을 확인했어요.');
+    }
     replace('checking');
   }
 
@@ -254,7 +361,13 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
 
   function logIn() {
     setSignedIn(true);
-    setScenario('member');
+    if (scenario === 'guestHeld') {
+      setScenario('held');
+    } else if (memberless.includes(scenario)) {
+      setScenario('member');
+      setCare([]);
+      setCareUpdate('');
+    }
     if (reviewAfterLogin) {
       setReviewAfterLogin(false);
       replace('review');
@@ -266,8 +379,24 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
     setStack(isApp ? ['more', 'start'] : ['start']);
   }
 
+  function checkCare(next: CareItem[], message: string) {
+    if (step !== 'held' || !request || request.confirmedAt) return;
+    setCare(settledAtClinic ? [] : next);
+    setCareUpdate(settledAtClinic ? '병원에서 진료와 수납이 끝난 것을 확인했어요.' : message);
+    setSettledAtClinic(false);
+    setReadScope(false);
+    if (demo.current) demo.current.open = false;
+    replace('checking');
+  }
+
+  function resolveCare(item: CareItem) {
+    if (item.state !== 'pay' && item.state !== 'cancel') return;
+    checkCare(care.filter(row => row.id !== item.id), item.state === 'pay'
+      ? '진료비 결제를 완료했어요.' : item.label + ' 취소를 완료했어요.');
+  }
+
   function confirm() {
-    if (!readScope || !request || request.confirmedAt || !validEmail(email)) return;
+    if (step !== 'scope' || care.length || !readScope || !request || request.confirmedAt || !validEmail(email)) return;
     setEmail(email.trim());
     setRequest({ ...request, confirmedAt: Date.now() });
     setStack(['processing']);
@@ -275,7 +404,7 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
 
   const titleByStep: Partial<Record<Step, string>> = {
     more: '더보기', settings: '설정', login: '로그인', start: '본인확인', pass: '본인확인',
-    authFailed: '본인확인', checking: '대상 조회', scope: '최종 확인', review: '나의 리뷰',
+    authFailed: '본인확인', checking: '대상 조회', scope: '최종 확인', held: '진료 내역 확인', review: '나의 리뷰',
     processing: '처리 중', cleaning: '처리 중', done: '처리 결과', runError: '처리 중',
   };
   const scope = [
@@ -391,6 +520,7 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
       break;
     case 'scope':
       content = <>
+        {careUpdate && <p role="status" className="wn-care-update"><FiCheck aria-hidden="true" />{careUpdate}</p>}
         <h1>{isMember ? '굿닥 계정이 확인됐어요' : '파기할 정보를 확인해 주세요'}</h1>
         <p className="wn-intro">{isMember
           ? <>확정하면 <strong>회원 탈퇴와 개인정보 파기</strong>가 함께 진행돼요. 계정과 삭제한 정보는 복구할 수 없어요.</>
@@ -438,8 +568,14 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
       }
       break;
     case 'held':
-      content = <Status kind="wait" title="진행 중인 예약이 있어요">예약을 취소하거나 진료가 끝난 뒤 다시 시도해 주세요.</Status>;
-      actions = primary('돌아가기', () => reset(signedIn));
+      content = <>
+        {careUpdate && <p role="status" className="wn-care-update">{careUpdate}</p>}
+        {!settledAtClinic && <CareNotice items={care} member={isMember} onResolve={resolveCare} />}
+      </>;
+      actions = <>
+        {primary('상태 다시 확인', () => checkCare(care, '아직 처리할 내역이 남아 있어요.'))}
+        <button type="button" className="wn-text-button" onClick={back}>나중에 진행하기</button>
+      </>;
       break;
     case 'empty':
       content = <Status kind="info" title="파기할 정보가 확인되지 않았어요">다른 정보로 이용하셨거나 확인이 더 필요하면 굿닥 고객지원에 문의해 주세요.</Status>;
@@ -464,18 +600,20 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
       break;
     case 'done':
       content = <>
-        <Status kind="ok" title={isMember ? '회원 탈퇴와 개인정보 파기를 완료했어요' : '개인정보 파기를 완료했어요'}>
-          본인확인에 사용한 정보도 삭제했어요.
+        <Status kind="ok" title={isMember ? '회원 탈퇴와 개인정보 파기가 완료되었습니다' : '개인정보 파기가 완료되었습니다'}>
+          본인확인에 사용한 정보도 함께 삭제했습니다.
         </Status>
+        <Farewell member={isMember} />
         {email && <section className="wn-panel wn-completion" aria-live="polite">
-          <div><FiMail aria-hidden="true" /><span>{request?.mailSentAt ? '완료 메일을 보냈어요.' : '완료 메일을 보내고 있어요.'}<br />{email}</span></div>
+          <div><FiMail aria-hidden="true" /><span>{request?.mailSentAt ? '완료 메일을 발송했습니다.' : '완료 메일을 발송하고 있습니다.'}<br />{email}</span></div>
           {request?.mailSentAt && <button type="button" className="wn-inline wn-mail-link" onClick={() => setMailPreview(value => !value)} aria-expanded={mailPreview}>
             {mailPreview ? '완료 메일 닫기' : '완료 메일 미리보기'}
           </button>}
         </section>}
         {mailPreview && <section className="wn-panel wn-notice-panel">
           <h2>{isMember ? '[굿닥] 회원 탈퇴 및 개인정보 파기 완료' : '[굿닥] 개인정보 파기 완료'}</h2>
-          <p>안녕하세요, 굿닥입니다. 요청하신 {isMember ? '회원 탈퇴와 ' : ''}개인정보 파기를 완료했습니다. 본인확인에 사용한 정보도 삭제했습니다. 감사합니다.</p>
+          <p>안녕하세요, 굿닥입니다. 요청하신 {isMember ? '회원 탈퇴와 ' : ''}개인정보 파기를 완료했습니다. 본인확인에 사용한 정보도 함께 삭제했습니다.</p>
+          <Farewell member={isMember} />
         </section>}
       </>;
       actions = primary('처음으로', () => reset(false), !!email && !request?.mailSentAt);
@@ -494,7 +632,7 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
         <div className="wn-demo-panel" aria-label="시안 설정">
         <span className="wn-demo-badge">검토용 시안</span>
         <label><span>상황</span>
-          <select aria-label="상황" value={scenario} onChange={event => reset(isApp && event.target.value === 'member', event.target.value as Scenario)}>
+          <select aria-label="상황" value={scenario} onChange={event => reset(isApp && signedIn, event.target.value as Scenario)}>
             {Object.entries(scenarios).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
         </label>
@@ -502,7 +640,19 @@ export function WithdrawalPreview({ channel }: { channel: Channel }) {
           <option value="in">로그인</option><option value="out">로그아웃</option>
         </select></label>
         <button type="button" className="wn-demo-reset" aria-label="시안 초기화" onClick={() => reset(isApp, 'member')}><FiRotateCcw aria-hidden="true" /></button>
-        <p>모의 인증·파기·메일 발송 시안입니다. 실제 정보는 입력하지 마세요.</p>
+        <p>인증·취소·결제·파기·메일 발송은 모의 동작입니다. 실제 정보는 입력하지 마세요.</p>
+        {step === 'held' && <button type="button" className="wn-demo-change" onClick={() => {
+          setSettledAtClinic(true);
+          setCareUpdate('시안에서 병원 처리를 마쳤어요. 상태를 다시 확인해 주세요.');
+          if (demo.current) demo.current.open = false;
+        }}>병원에서 모든 진료·수납 완료 (시안)</button>}
+        {step === 'held' && !settledAtClinic && care.some(item => item.state === 'active') &&
+          <button type="button" className="wn-demo-change" onClick={() =>
+            checkCare(care.map(item => item.state === 'active' ? { ...item, state: 'billing' } : item), '진료가 끝났어요. 병원에서 진료비를 확인 중이에요.')}>병원에서 진료 종료 (시안)</button>}
+        {step === 'held' && !settledAtClinic && care.some(item => item.state === 'billing') && <>
+          <button type="button" className="wn-demo-change" onClick={() =>
+            checkCare(care.map(item => item.state === 'billing' ? { ...item, state: 'pay', amount: item.id === 'remote' ? '8,500원' : '5,000원' } : item), '진료비가 확정됐어요.')}>병원에서 금액 확정 (시안)</button>
+        </>}
         {request && <p aria-live="polite">모의 요청 #{request.id} · {request.completedAt ? '파기 및 인증정보 삭제 완료' : request.confirmedAt ? '자동 처리 중' : '인증 기록 저장 · 미확정'}
           {request.completedAt && (request.mailSentAt ? ' · 메일 발송 완료' : email ? ' · 발송 중' : ' · 메일 미신청')}</p>}
         </div>
